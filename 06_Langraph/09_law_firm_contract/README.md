@@ -39,6 +39,14 @@ This is the order an engineer would work through the problem, and the order the 
 | Question 2 (clause) | works | works |
 | Question 3 (both) | partial at best | works |
 
+### Then, v3: the same agents as a web app
+
+[v3_fastapi_ui](v3_fastapi_ui/README.md) puts v2's graph, unchanged, behind a FastAPI server with an HTML/CSS/JS page. Agent progress streams to the browser live, and the login is a signed cookie checked on the server. It also covers what it would take to run on Amazon Bedrock AgentCore Runtime.
+
+```bash
+uv run uvicorn v3_fastapi_ui.main:app --port 8000
+```
+
 ### Where the data comes from
 
 Set up once, before either version runs. Both stores are filled from the same list of contracts, so they cannot disagree.
@@ -158,7 +166,11 @@ You need: `uv`, an AWS account with Bedrock access, and (for v2) Docker.
    ```bash
    uv run python scripts/upload_to_kb.py
    ```
-4. In the AWS console, create a Bedrock **Knowledge Base** with an S3 data source pointing at that bucket and prefix, an embeddings model, and the quick-create vector store. The console wizard changes over time, so follow its current steps. Put the Knowledge Base id and data source id in `.env` (`KB_ID`, `KB_DATA_SOURCE_ID`), then start a sync:
+4. In the AWS console, create a Bedrock **Knowledge Base** with an S3 data source pointing at that bucket and prefix, and the unstructured (document) option. The console wizard changes over time, so follow its current steps. Put the Knowledge Base id and data source id in `.env` (`KB_ID`, `KB_DATA_SOURCE_ID`).
+   - **Managed Knowledge Base** (Bedrock runs the vector store for you): leave `KB_TYPE=managed`, which is the default.
+   - **Classic Knowledge Base** (you chose your own vector store): set `KB_TYPE=vector`.
+
+   The search API uses a different setting name for each type, so the wrong value gives a `ValidationException`. Then start a sync:
    ```bash
    uv run python scripts/upload_to_kb.py --sync
    ```
@@ -214,6 +226,7 @@ If something fails:
 
 | Message | Likely cause |
 |---|---|
+| `vectorSearchConfiguration is not supported for managed knowledge bases` (or the reverse) | `KB_TYPE` in `.env` does not match your Knowledge Base. Switch between `managed` and `vector` |
 | `KB_ID is empty` | `.env` does not exist, or `KB_ID` is not filled in |
 | Answers say "could not find" for everything | The Knowledge Base sync has not finished, or the contracts were uploaded after the sync without a new one |
 | `connection timeout expired` (v2) | Postgres is not running. Run the `docker compose` command above |

@@ -1,0 +1,13 @@
+# Themes for the visual guide apps. Streamlit follows your system setting (light or dark) by default.
+# To switch by hand: the three dots at the top right, then Settings, then Theme.
+[theme.light]
+primaryColor = "#207a7a"
+backgroundColor = "#fafbfc"
+secondaryBackgroundColor = "#eef1f5"
+textColor = "#1f2a37"
+
+[theme.dark]
+primaryColor = "#4fc3b8"
+backgroundColor = "#0f1419"
+secondaryBackgroundColor = "#1a212b"
+textColor = "#e6edf3"

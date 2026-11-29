@@ -29,6 +29,8 @@ The login lives in [common/users.py](../common/users.py). The app reads `client_
 
 ## Try it
 
+More questions with expected answers, for Priya and Arjun: [sample_questions.md](sample_questions.md).
+
 1. "What does the liability clause say in the CloudServe contract?" Works. Open **Passages used** and check the answer against the text.
 2. Log out, log in as Arjun, ask the same thing. Different contract, different cap.
 3. "Which contracts expire in the next 90 days?" Look at what comes back. It is vague, incomplete or wrong.

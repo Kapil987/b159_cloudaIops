@@ -16,10 +16,9 @@ from typing import TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # so `common` can be imported
 
-from langgraph.graph import END, START, StateGraph
-
 from common.kb import label, retrieve
 from common.llm import ask
+from langgraph.graph import END, START, StateGraph
 
 
 class Input(TypedDict):
