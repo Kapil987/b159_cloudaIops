@@ -116,3 +116,4 @@ return {"route": route or list(valid), "city": line2.strip()}
 lines = llm.invoke(prompt).content.strip().split("\n")
 city = lines[1].strip() if len(lines) > 1 else ""
 ```
+

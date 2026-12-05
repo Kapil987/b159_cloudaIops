@@ -1,19 +1,8 @@
 # TripAdvisor Trip Planner — Simplified
 
-A much smaller version of the `24_tripadvisor_langgraph_poc` /
-`25_tripadvisor_parallel_gui` projects elsewhere in this repo, built for
-this course. Same core idea — route a travel question to one or more
+core idea — route a travel question to one or more
 specialist agents (hotel, restaurant, review), then merge their answers —
 with everything that isn't the actual lesson stripped out.
-
-## What's simpler here, and why
-
-| Original project | This version | Why |
-|---|---|---|
-| Real TripAdvisor API key + Azure OpenAI (Foundry) | Groq only, canned place data (Paris/Tokyo/Goa) | One API key, matches the rest of this course, zero extra signup |
-| Manual `ThreadPoolExecutor` to run 3 agents "in parallel" | LangGraph's own native fan-out (a conditional edge returning a *list* of node names) | No threading code to write or debug — LangGraph does this for you |
-| Full FastAPI app + Server-Sent Events + Docker + static frontend | One plain Python script | The lesson is the *graph*, not the web app around it |
-| 3 separate LLM calls (one per specialist agent) | 1 LLM call total (router picks the route AND extracts the city; specialists are plain dict lookups) | Fewer moving parts, faster, and it separates "the LLM decides" from "code executes" — same split you already saw in `4_tool_call.ipynb` |
 
 ## Setup
 

@@ -254,3 +254,79 @@ flowchart LR
 | **Unlimited liability** | No cap; the breaching side owes all proven losses |
 | **Counterparty** | The other company in a contract |
 | **Carve-out** | An exception to a rule in a clause (e.g. the cap does not apply to fraud) |
+
+
+
+# Context Window Size in Pages
+
+**Rule of thumb:** 1 token ≈ 0.75 words, so 1M tokens ≈ 750K words.
+
+| Context window | Words | Pages (~500 words/page, typical text PDF) |
+|---|---|---|
+| 1M tokens | ~750,000 | **~1,500 pages** |
+| 10M tokens | ~7,500,000 | **~15,000 pages** |
+
+**Analogy (since you're learning the concept):**
+- **1M** ≈ the entire *Harry Potter* series (~1M words) fits with room to spare, or roughly 5 to 7 thick textbooks.
+- **10M** ≈ about 10 *Harry Potter* series, or a small library shelf of ~50 to 70 books.
+
+**Caveats:**
+- Dense PDFs (tables, code, small fonts) use more tokens per page, so you may fit only ~500 to 800 pages in 1M.
+- PDFs with images or scanned pages cost extra tokens per page (images are tokenized too), so the page count drops further.
+- Code: 1M tokens ≈ 30K to 40K lines of code.
+
+```
+1M  tokens  |██████████                      | ~1,500 pages
+10M tokens  |████████████████████████████████| ~15,000 pages
+```
+
+# Why IDs Are a Poor Fit for LLM "Search"
+
+## Core idea
+A database treats an ID as **one atomic value**. An LLM sees it as **several sub-word tokens**.
+
+| | Database | LLM |
+|---|---|---|
+| **Unit of data** | One value: `contractid:432156` | Multiple tokens (see below) |
+| **Lookup** | Exact match via index (`WHERE id = 432156`) | Predicts the next token from patterns |
+| **Result** | Deterministic: found or not found | Probabilistic: may be wrong or invented |
+
+## Tokenization of the example
+![Alt text](images/1_gpt_tokenizer.png)
+
+From the tokenizer screenshot, `contractid:432156` (17 characters) becomes **5 tokens**:
+
+```
+[contract] [id] [:] [432] [156]
+```
+
+The number `432156` is split into `432` + `156`. The model never sees it as a single unit, so it has no built-in notion that these two pieces form one identifier.
+
+## Why this hurts search
+- **Fragmented identity**: the ID is broken into pieces with no guaranteed link between them.
+- **No exact-match guarantee**: the model works on pattern similarity, so `432156` and `432165` can look nearly identical to it.
+- **Hallucination risk**: it may produce a plausible-looking but wrong ID, status, price or stock count.
+- **Cost and latency**: longer IDs mean more tokens, so higher cost and slower responses.
+
+## Rule of thumb
+> **IDs, prices and stock are hard facts, so fetch them with tools from the database. Never rely on the model's memory.**
+
+## The right pattern: hybrid approach
+
+```mermaid
+flowchart LR
+    A[User query] --> B[LLM: understand intent]
+    B --> C[Tool call / API]
+    C --> D[(Database: exact match)]
+    D --> E[Live result]
+    E --> F[LLM: phrase the reply]
+    F --> G[Output check vs tool result]
+```
+
+- **Hard filters** (ID, size, price, date) go to the **database**.
+- **Fuzzy meaning** (e.g. "running shoes" ≈ "joggers", "trainers") goes to **semantic search**.
+- Apply filters first, then run the semantic search on the shortlist.
+
+## Key takeaway
+LLMs are great at **language**, databases are great at **exact facts**. Let each do what it does best.
+

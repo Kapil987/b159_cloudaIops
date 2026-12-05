@@ -30,9 +30,10 @@ def get_stock_price(symbol: str) -> float:
 @tool
 def buy_stocks(symbol: str, quantity: int, total_price: float) -> str:
     '''Buy stocks given the stock symbol and quantity'''
+    # ← re-execution or resume starts from here 
     review = interrupt(
         {
-            "prompt": f"A trade order for {quantity} shares of {symbol} totaling ${total_price:.2f} is awaiting your sign-off. Confirm as-is, cancel it, or edit the quantity/price?",
+            "prompt": f"A trade order for {quantity} shares of {symbol} totaling ${total_price:.2f} is awaiting your sign-off. Confirm, cancel, or edit the quantity?",
             "symbol": symbol,
             "quantity": quantity,
             "total_price": total_price,
@@ -44,7 +45,8 @@ def buy_stocks(symbol: str, quantity: int, total_price: float) -> str:
         return f"You bought {quantity} shares of {symbol} for a total price of {total_price}"
     elif action == "edit":
         revised_quantity = review.get("quantity", quantity)
-        revised_price = review.get("total_price", total_price)
+        unit_price = total_price / quantity
+        revised_price = round(unit_price * revised_quantity, 2)
         return f"You bought {revised_quantity} shares of {symbol} for a total price of {revised_price}"
     else:
         return "Trade order cancelled."
@@ -52,7 +54,7 @@ def buy_stocks(symbol: str, quantity: int, total_price: float) -> str:
 
 tools = [get_stock_price, buy_stocks]
 
-llm = init_chat_model("groq:qwen/qwen3.8-27b")
+llm = init_chat_model("groq:qwen/qwen3.8-27b",temperature=0)
 llm_with_tools = llm.bind_tools(tools)
 
 def chatbot_node(state: State):
@@ -79,21 +81,27 @@ print(state["messages"][-1].content)
 state = graph.invoke({"messages":[{"role":"user","content":"Buy 10 MSFT stocks at current price."}]}, config=config)
 print(state.get("__interrupt__"))
 
+## Printing interrupt response
+interrupts = state.get("__interrupt__")
+if interrupts:
+    payload = interrupts[0].value
+    print(f"\n interrupt --> {payload}\n")            # full dict
+    # print("the prompt from payload -->",payload["prompt"],"\n")  # just the prompt text
+else:
+    print("No interrupt triggered")
+    print(state["messages"][-1].content)
+
+
 choice = input("Confirm, cancel, or edit this order? (confirm/cancel/edit): ").strip().lower()
 if choice == "edit":
     new_quantity = int(input("New quantity: "))
-    new_total_price = float(input("New total price: "))
-    resume_payload = {
-        "action": "edit",
-        "quantity": new_quantity,
-        "total_price": new_total_price,
-    }
+    resume_payload = {"action": "edit", "quantity": new_quantity}  # no price input
 elif choice == "confirm":
     resume_payload = {"action": "confirm"}
 else:
     resume_payload = {"action": "cancel"}
 
-state = graph.invoke(Command(resume=resume_payload), config=config)
+state = graph.invoke(Command(resume=resume_payload), config=config) # resume from interrupt
 print(state["messages"][-1].content)
 
 # --- 🤔 Before you move on ---
