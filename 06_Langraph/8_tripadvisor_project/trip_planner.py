@@ -5,7 +5,7 @@ from langchain.chat_models import init_chat_model
 from langgraph.graph import END, START, StateGraph
 
 load_dotenv()
-llm = init_chat_model("groq:qwen/qwen3-32b")
+llm = init_chat_model("groq:qwen/qwen3.8-27b")
 
 # ---------- State ----------
 class TravelState(TypedDict):

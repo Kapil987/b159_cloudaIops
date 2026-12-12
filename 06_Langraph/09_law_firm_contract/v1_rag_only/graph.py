@@ -3,11 +3,11 @@ v1: RAG only.
 
     START -> rag_agent -> merge -> END
 
-rag_agent  searches the Bedrock Knowledge Base for passages about the question.
-merge      asks the LLM to answer from those passages only, and to cite them.
+rag_agent  searches the Bedrock Knowledge Base for chunks about the question.
+merge      asks the LLM to answer from those chunks only, and to cite them.
 
 This version is good at "what does the clause say" questions. It is NOT good at
-"which contracts expire in the next 90 days": it only sees a few text passages,
+"which contracts expire in the next 90 days": it only sees a few text chunks,
 not a table of dates. v2 fixes that.
 """
 import sys
@@ -16,9 +16,10 @@ from typing import TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # so `common` can be imported
 
+from langgraph.graph import END, START, StateGraph
+
 from common.kb import label, retrieve
 from common.llm import ask
-from langgraph.graph import END, START, StateGraph
 
 
 class Input(TypedDict):
@@ -29,28 +30,28 @@ class Input(TypedDict):
 
 class State(Input):
     """Input plus what the agents fill in as the graph runs."""
-    passages: list[dict]
+    chunks: list[dict]
     answer: str
 
 
 def rag_agent(state: State) -> dict:
-    """Agent 1: fetch passages from the Knowledge Base, for this client only."""
-    return {"passages": retrieve(state["question"], state["client_id"])}
+    """Agent 1: fetch chunks from the Knowledge Base, for this client only."""
+    return {"chunks": retrieve(state["question"], state["client_id"])}
 
 
 def merge(state: State) -> dict:
-    """Turn the passages into one cited answer."""
-    passages = state["passages"]
-    if not passages:
+    """Turn the chunks into one cited answer."""
+    chunks = state["chunks"]
+    if not chunks:
         return {"answer": "I could not find anything about that in this client's contracts."}
 
-    context = "\n\n".join(f"[{label(p)}]\n{p['text']}" for p in passages)
+    context = "\n\n".join(f"[{label(p)}]\n{p['text']}" for p in chunks)
     prompt = f"""You are an assistant for a law firm's attorneys.
-Answer the question using ONLY the contract passages below.
+Answer the question using ONLY the contract chunks below.
 After each fact, cite the contract in square brackets, like [NOV-001 CloudServe Inc].
-If the passages do not contain the answer, say so. Do not guess.
+If the chunks do not contain the answer, say so. Do not guess.
 
-Passages:
+Chunks:
 {context}
 
 Question: {state['question']}"""

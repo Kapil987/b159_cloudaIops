@@ -122,7 +122,7 @@ async def me(request: Request) -> dict[str, Any]:
 
 # --- asking questions ----------------------------------------------------------------
 
-TRACE_KEYS = ("route", "tool_call", "contracts", "passages")
+TRACE_KEYS = ("route", "tool_call", "contracts", "chunks")
 
 
 @app.post("/api/ask")

@@ -2,7 +2,7 @@
 
 Questions to try in the v1 app, with the answer you should expect. Log in as Priya (Nova Foods) or Arjun (Greenfield Retail), as shown in each table.
 
-The expected answers come straight from the sample contract text in [sample_contracts](../sample_contracts). Check each answer against the **Passages used** panel. The model's wording will vary, so compare the facts, not the sentences.
+The expected answers come straight from the sample contract text in [sample_contracts](../sample_contracts). Check each answer against the **Chunks used** panel. The model's wording will vary, so compare the facts, not the sentences.
 
 ## Priya (Nova Foods)
 
@@ -29,7 +29,7 @@ Same question as Priya, different client, different contract and different cap. 
 
 ## Client isolation test
 
-Each of these should end with an answer saying it has nothing about that, because the contract belongs to the other client. The search is limited to the logged-in client, so the **Passages used** panel should never show the other client's contract text. The exact wording of the "nothing found" answer will vary.
+Each of these should end with an answer saying it has nothing about that, because the contract belongs to the other client. The search is limited to the logged-in client, so the **Chunks used** panel should never show the other client's contract text. The exact wording of the "nothing found" answer will vary.
 
 | Log in as | Ask | Expected |
 |---|---|---|
@@ -44,9 +44,9 @@ These show why [v2](../v2_rag_plus_postgres/README.md) exists.
 | Ask | Why v1 fails |
 |---|---|
 | Which contracts expire in the next 90 days? | It has no dates table and doesn't know today's date |
-| How many contracts does Nova have? | It only sees the few passages that come back, not a full list |
+| How many contracts does Nova have? | It only sees the few chunks that come back, not a full list |
 | Which contracts auto-renew within 90 days and have unlimited liability? | It needs the date filter first. The answer will be partial or wrong |
-| Which contracts have unlimited liability? | May find some of NOV-003, NOV-004 and NOV-006 but not all, because only the top 5 passages come back |
+| Which contracts have unlimited liability? | May find some of NOV-003, NOV-004 and NOV-006 but not all, because only the top 5 chunks come back |
 
 ---
 
@@ -62,8 +62,8 @@ A question about one contract, like "When does the CloudServe contract expire?",
 
 **A:** Three reasons:
 - v1 doesn't know today's date, and the contract text doesn't say what today is.
-- Only the top 5 or so passages come back, so it may not have seen every contract's date.
-- Comparing dates across many text passages is unreliable for an LLM. A SQL `BETWEEN` is exact.
+- Only the top 5 or so chunks come back, so it may not have seen every contract's date.
+- Comparing dates across many text chunks is unreliable for an LLM. A SQL `BETWEEN` is exact.
 
 ## Q: Why are the same dates also stored in Postgres?
 
@@ -75,6 +75,6 @@ Keeping the two in sync is a real maintenance problem, and a good discussion poi
 ## Q: Is v1 guaranteed to fail on the "struggle" questions?
 
 **A:** No. "Fails" is a tendency, not a guarantee.
-If the retrieved passages happen to contain the right dates, v1 may give a plausible answer.
+If the retrieved chunks happen to contain the right dates, v1 may give a plausible answer.
 That is luck, and it can't be trusted: the answer can change between runs.
 v2 answers from a database query, so the same question gives the same answer every time.

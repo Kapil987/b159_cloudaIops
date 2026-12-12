@@ -78,13 +78,13 @@ flowchart LR
 
     C -- "question + client_id" --> RA
     RA -- "search, filter on client_id" --> KB
-    KB -- "passages" --> RA
-    MG -- "prompt: passages + question" --> LLM
+    KB -- "chunks" --> RA
+    MG -- "prompt: chunks + question" --> LLM
     LLM -- "cited answer" --> MG
-    MG -- "answer + passages" --> C
+    MG -- "answer + chunks" --> C
 ```
 
-What v1 can and cannot do: it sees only the few passages the search returns. Fine for "what does the clause say". Not enough for "which contracts expire soon".
+What v1 can and cannot do: it sees only the few chunks the search returns. Fine for "what does the clause say". Not enough for "which contracts expire soon".
 
 ### v2: how it fits together
 
@@ -116,10 +116,10 @@ flowchart TD
     MA -- "SQL with WHERE client_id" --> PG
     PG -- "rows" --> MA
     RA -- "search, filter on client_id<br/>and contract ids" --> KB
-    KB -- "passages" --> RA
+    KB -- "chunks" --> RA
     R -. "asks" .-> LLM
     MA -. "asks which query" .-> LLM
-    MG -- "facts + passages" --> LLM
+    MG -- "facts + chunks" --> LLM
     LLM -- "cited answer" --> C
 ```
 
@@ -147,8 +147,8 @@ sequenceDiagram
     PG-->>M: NOV-002, NOV-003, NOV-006
     M->>K: these 3 contracts qualify so far
     K->>KB: liability wording, only client_id and these 3 ids
-    KB-->>K: clause passages
-    K->>G: facts + passages
+    KB-->>K: clause chunks
+    K->>G: facts + chunks
     G-->>App: NOV-003 and NOV-006 have unlimited liability, NOV-002 is capped
     App-->>A: answer + How this answer was built panel
     Note over PG,KB: client_id is added by code at both searches
@@ -233,9 +233,85 @@ If something fails:
 | `relation "contracts" does not exist` (v2) | You skipped `seed.py` |
 | Access denied from Bedrock | Your AWS user lacks the permissions in step 5, or model access is not enabled for `BEDROCK_MODEL_ID` |
 
+## Reading order: the docs
+
+There are a lot of `.md` files. Read them in this order, and skip the ones marked optional on a first pass.
+
+| # | File | Read it for |
+|---|---|---|
+| 1 | [lf_contract_problem.md](lf_contract_problem.md) | The story and the business problem. No code. Start here |
+| 2 | This README | The thinking order, the diagrams for v1 and v2, setup and run |
+| 3 | [v1_rag_only/README.md](v1_rag_only/README.md) | What v1 does, the agents, and why question 3 fails |
+| 4 | [v1_rag_only/sample_questions.md](v1_rag_only/sample_questions.md) | Questions to try for Priya and Arjun, the isolation test, and notes on why dates fail |
+| 5 | [v2_rag_plus_postgres/README.md](v2_rag_plus_postgres/README.md) | What changed from v1 and two design choices worth reading |
+| 6 | [v2_rag_plus_postgres/getting_started.md](v2_rag_plus_postgres/getting_started.md) | Hands-on first run of v2: Postgres, seed, test order, fixes |
+| 7 | [v3_fastapi_ui/README.md](v3_fastapi_ui/README.md) | What changes in v3, the API, async notes, and the AgentCore Runtime section |
+| 8 | [common/kb_explained.md](common/kb_explained.md) | Optional. A deep dive on `kb.py`: what a chunk is and the `k = min(max(...))` line |
+
+Tip: read the doc for a version, then its code files from the next section, then run it. The README for a version is also the best place to look when something fails.
+
+## Reading order: which files to open, and in what order
+
+Each list follows one question from the moment you press Enter. Open the files top to bottom. Paths are from the project root.
+
+### Shared files (read these first, all versions use them)
+
+| # | File | What to look for |
+|---|---|---|
+| 1 | [common/config.py](common/config.py) | The `.env` settings: region, model id, `KB_ID`, `KB_TYPE`, `AS_OF_DATE` |
+| 2 | [common/users.py](common/users.py) | The mock login. Where `client_id` comes from |
+| 3 | [common/kb.py](common/kb.py) | `build_filter` adds `client_id` in code, `retrieve` searches the Knowledge Base. See also [kb_explained.md](common/kb_explained.md) |
+| 4 | [common/llm.py](common/llm.py) | `ask(prompt)`: the one function that calls the chat model |
+
+Not part of the run flow, but good to know: [common/sample_data.py](common/sample_data.py) is the single list of contracts. [scripts/upload_to_kb.py](scripts/upload_to_kb.py) and [v2 seed.py](v2_rag_plus_postgres/seed.py) copy it into S3 and Postgres before anything runs.
+
+### v1: RAG only
+
+Run: `uv run streamlit run v1_rag_only/app.py`
+
+| # | File | What to look for |
+|---|---|---|
+| 1 | [v1_rag_only/app.py](v1_rag_only/app.py) | Login gate, chat box, calls `graph.invoke` with the question and `client_id` |
+| 2 | [v1_rag_only/graph.py](v1_rag_only/graph.py) | `State`, then `rag_agent` (calls `retrieve`), then `merge` (builds the prompt, calls `ask`), then the two edges |
+| 3 | [common/kb.py](common/kb.py) | Jump here from `rag_agent` to see the filtered search |
+| 4 | [common/llm.py](common/llm.py) | Jump here from `merge` to see the model call |
+| 5 | [v1_rag_only/sample_questions.md](v1_rag_only/sample_questions.md) | Questions to try, and why dates fail on purpose |
+
+Flow: `app.py` → `graph.py: rag_agent` → `kb.py: retrieve` → `graph.py: merge` → `llm.py: ask` → back to `app.py`.
+
+### v2: RAG + Postgres
+
+Run: start Postgres, `seed.py`, then `uv run streamlit run v2_rag_plus_postgres/app.py`
+
+| # | File | What to look for |
+|---|---|---|
+| 1 | [v2_rag_plus_postgres/schema.sql](v2_rag_plus_postgres/schema.sql) | The `contracts` table: what exact facts are stored |
+| 2 | [v2_rag_plus_postgres/db.py](v2_rag_plus_postgres/db.py) | The fixed SQL queries (`expiring_within`, `auto_renewing_within`, ...) and the `TOOLS` list. `client_id` is added here in code |
+| 3 | [v2_rag_plus_postgres/graph.py](v2_rag_plus_postgres/graph.py) | Read in this order: `State`, `router`, `after_router`, `metadata_agent`, `after_metadata`, `rag_agent`, `merge`, then the graph wiring at the bottom |
+| 4 | [v2_rag_plus_postgres/app.py](v2_rag_plus_postgres/app.py) | Same chat as v1, plus `show_trace` (the "how this answer was built" panel) |
+| 5 | [v2_rag_plus_postgres/getting_started.md](v2_rag_plus_postgres/getting_started.md) | Step-by-step first run and what to check |
+
+Flow for a "both" question: `app.py` → `router` → `metadata_agent` → `db.py` → `rag_agent` (limited to those contract ids) → `kb.py` → `merge` → `llm.py` → `app.py`. For a "rag" question the metadata step is skipped. For "metadata" the RAG step is skipped.
+
+### v3: FastAPI + HTML page
+
+Run: `uv run uvicorn v3_fastapi_ui.main:app --port 8000`
+
+v3 does not change the agents. It imports v2's `graph.py` as is, so read v2 first.
+
+| # | File | What to look for |
+|---|---|---|
+| 1 | [v3_fastapi_ui/main.py](v3_fastapi_ui/main.py) | Login with a signed cookie, `current_user`, then `/api/ask/stream` and `_stream`, which runs v2's graph and sends each step as a server-sent event |
+| 2 | [v3_fastapi_ui/static/index.html](v3_fastapi_ui/static/index.html) | The page skeleton. It only loads `app.css` and `app.js` |
+| 3 | [v3_fastapi_ui/static/app.js](v3_fastapi_ui/static/app.js) | `boot` and `login`, then `ask`, the stream reader, `handleStep` (one row per agent) and `traceBody` (the facts and chunks panel) |
+| 4 | [v3_fastapi_ui/static/app.css](v3_fastapi_ui/static/app.css) | Styling only. Skip unless you want to change the look |
+| 5 | [v3_fastapi_ui/README.md](v3_fastapi_ui/README.md) | The API list, security notes and the AgentCore Runtime part |
+
+Flow: `app.js: ask` → `POST /api/ask/stream` in `main.py` → v2 `graph.py` (and through it `db.py`, `kb.py`, `llm.py`) → events stream back → `app.js: handleStep` draws each step → `finish` shows the answer.
+
 ## Things to try
 
-The demo pretends today is **1 Dec 2026** (`AS_OF_DATE` in `.env`), so these answers are always the same. Log in as **Priya** (Nova Foods) unless it says otherwise.
+The demo pretends today is **12 Dec 2026** (`AS_OF_DATE` in `.env`), so these answers are always the same. Log in as **Priya** (Nova Foods) unless it says otherwise.
 
 | Ask | Expected answer |
 |---|---|

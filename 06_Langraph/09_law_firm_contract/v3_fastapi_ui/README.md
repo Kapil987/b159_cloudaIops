@@ -33,7 +33,7 @@ Optional: set `SESSION_SECRET` in `.env` (see `.env.example`). Without it, a ran
 1. **Login.** Pick Priya or Arjun (still a mock login). The server stores who you are in a signed cookie.
 2. **Ask.** Click one of the three suggested questions, in order, or type your own.
 3. **Watch the agents work.** The steps tick off live: Router, then Postgres facts and/or Knowledge Base, then Answer, each with its time.
-4. **Check the answer.** It cites contracts as `[NOV-003 BrightMart]`. Under it, **How this answer was built** shows the route, the SQL query chosen, the facts table and the clause passages.
+4. **Check the answer.** It cites contracts as `[NOV-003 BrightMart]`. Under it, **How this answer was built** shows the route, the SQL query chosen, the facts table and the clause chunks.
 5. **Stop** cancels a question in progress. **Try again** appears if a step fails.
 
 ## The API

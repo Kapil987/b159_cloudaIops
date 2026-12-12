@@ -22,8 +22,8 @@ flowchart TD
 | `metadata_agent` | [graph.py](graph.py) | The LLM picks **one** fixed query and a number of days. Our code runs it |
 | Postgres table | [schema.sql](schema.sql), [seed.py](seed.py) | One row per contract: dates, notice days, auto-renew flag, value |
 | Fixed queries | [db.py](db.py) | `expiring_within`, `auto_renewing_within`, `find_by_counterparty`, `list_contracts` |
-| `merge` | [graph.py](graph.py) | Now gets facts **and** passages: dates from the facts, wording from the passages |
-| Trace panel | [app.py](app.py) | Shows the route, the query chosen, the rows, and the passages |
+| `merge` | [graph.py](graph.py) | Now gets facts **and** chunks: dates from the facts, wording from the chunks |
+| Trace panel | [app.py](app.py) | Shows the route, the query chosen, the rows, and the chunks |
 
 ## Run
 
@@ -51,7 +51,7 @@ Same table as the [main README](../README.md#things-to-try). In the trace panel,
 
 - "Which contracts expire in the next 90 days?" routes to `metadata` and shows 4 rows.
 - A clause question routes to `rag` and shows no rows.
-- The Q3 question routes to `both`, and the passages come only from the shortlisted contracts.
+- The Q3 question routes to `both`, and the chunks come only from the shortlisted contracts.
 
 ## Think about it
 

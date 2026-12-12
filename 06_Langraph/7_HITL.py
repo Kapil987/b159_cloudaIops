@@ -55,6 +55,10 @@ def buy_stocks(symbol: str, quantity: int, total_price: float) -> str:
 tools = [get_stock_price, buy_stocks]
 
 llm = init_chat_model("groq:qwen/qwen3.8-27b",temperature=0)
+# What bind_tools really does ?
+# It sends each tool's name, description, and argument schema along with your prompt. The model uses that menu to produce a structured request like:
+# AIMessage(content="", tool_calls=[{"name": "get_stock_price", "args": {"symbol": "MSFT"}, "id": "call_1"}])
+# The LLM is stateless, so every invoke call re-sends the full tool schemas along with the messages.
 llm_with_tools = llm.bind_tools(tools)
 
 def chatbot_node(state: State):
@@ -65,7 +69,19 @@ memory = MemorySaver()
 builder = StateGraph(State)
 builder.add_node("chatbot", chatbot_node)
 builder.add_node("tools", ToolNode(tools))
+
 builder.add_edge(START, "chatbot")
+# tools_condition is a routing function. It inspects the last message in state["messages"] and returns a string (a node name):
+
+# "tools" if the last AIMessage has non-empty tool_calls
+# END (i.e. "__end__") otherwise
+# Example 1: returns "tools"
+# python
+# AIMessage(
+#     content="",
+#     tool_calls=[{"name": "get_stock_price", "args": {"symbol": "MSFT"}, "id": "call_1"}]
+# )
+
 builder.add_conditional_edges("chatbot", tools_condition)
 builder.add_edge("tools", "chatbot")
 builder.add_edge("chatbot", END)
@@ -101,6 +117,7 @@ elif choice == "confirm":
 else:
     resume_payload = {"action": "cancel"}
 
+# When resuming, the buy_stocks function re-runs from the start. The first time, interrupt() pauses; the second time, it returns your answer instead
 state = graph.invoke(Command(resume=resume_payload), config=config) # resume from interrupt
 print(state["messages"][-1].content)
 

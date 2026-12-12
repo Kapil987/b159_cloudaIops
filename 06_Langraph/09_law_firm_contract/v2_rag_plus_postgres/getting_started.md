@@ -2,6 +2,15 @@
 
 The steps to run v2 for the first time. For what v2 does and why, see the [v2 README](README.md).
 
+```bash
+aws bedrock list-inference-profiles --region us-east-1 --query "infer
+enceProfileSummaries[?contains(inferenceProfileId,'sonnet-4-6')].infere
+nceProfileId"
+[                                                                     
+    "global.anthropic.claude-sonnet-4-6",
+    "us.anthropic.claude-sonnet-4-6"
+]
+```
 ## 0. Check v1 first
 
 v2 uses the same Knowledge Base, so v1 must already be working. `KB_ID`, `KB_TYPE`, `AWS_REGION` and `BEDROCK_MODEL_ID` in `.env` apply to both. If v1 answers a CloudServe question, you are ready.
@@ -42,7 +51,7 @@ Expected output: `Loaded 8 contracts.` You can run it again safely. If it fails 
 uv run streamlit run v2_rag_plus_postgres/app.py
 ```
 
-The page header should say "Today's date in this demo: 01 Dec 2026".
+The page header should say "Today's date in this demo: 12 Dec 2026".
 
 ## 4. Test in this order
 
@@ -63,6 +72,6 @@ Then log in as **Arjun** and ask the first question again. You should see only G
 | `connection timeout expired` | Postgres is not running, or `POSTGRES_DSN` is wrong |
 | `relation "contracts" does not exist` | `seed.py` was not run |
 | Wrong route in the trace panel | `amazon.nova-micro-v1:0` is a small model. Try a stronger `BEDROCK_MODEL_ID` |
-| The `both` question gives a partial answer | Check the trace panel: which contracts did Postgres return, and which passages came back? |
+| The `both` question gives a partial answer | Check the trace panel: which contracts did Postgres return, and which chunks came back? |
 
 The SQL in [db.py](db.py) has not been run against a real Postgres yet, so a query error on the first run is possible. Read the full error message in the app.

@@ -40,4 +40,4 @@ POSTGRES_DSN = os.getenv("POSTGRES_DSN", "postgresql://lawfirm:lawfirm@localhost
 # random one at start-up (everyone is logged out when it restarts).
 SESSION_SECRET = os.getenv("SESSION_SECRET", "")
 
-AS_OF_DATE = date.fromisoformat(os.getenv("AS_OF_DATE", "2026-12-01"))
+AS_OF_DATE = date.fromisoformat(os.getenv("AS_OF_DATE", "2026-12-12"))

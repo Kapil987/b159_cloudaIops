@@ -16,5 +16,11 @@ def ask(prompt: str) -> str:
     """Send one prompt, get the reply as plain text."""
     content = _model().invoke(prompt).content
     if isinstance(content, list):  # some models return a list of content blocks
-        content = "".join(b.get("text", "") if isinstance(b, dict) else str(b) for b in content)
+        text = ""
+        for b in content:
+            if isinstance(b, dict):  # a block like {"type": "text", "text": "Hello"}
+                text += b.get("text", "")  # take its text, or "" if it has none
+            else:  # a block that is already plain text
+                text += str(b)
+        content = text
     return content.strip()

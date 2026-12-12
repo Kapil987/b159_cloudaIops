@@ -9,12 +9,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+import graph as chapter
 import streamlit as st
 from langgraph.checkpoint.memory import MemorySaver
 
-import graph as chapter
 from visual_common.trace import (
-    describe_message, graph_size_control, show_graph, llm_or_stop, message_text, run_with_trace, show_message_steps, show_source)
+    describe_message,
+    graph_size_control,
+    llm_or_stop,
+    message_text,
+    run_with_trace,
+    show_graph,
+    show_message_steps,
+    show_source,
+)
 
 st.set_page_config(page_title="Chapter 6: Memory", layout="wide")
 graph_size_control()  # the sidebar slider that sizes every graph picture

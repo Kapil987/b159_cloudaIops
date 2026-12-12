@@ -21,12 +21,14 @@
 
 ```mermaid
 flowchart TD
-    START([START]) --> chatbot
-    chatbot{{"chatbot (LLM)"}} -->|tools_condition: tool call?| tools["tools (ToolNode)"]
-    chatbot -->|no tool call| END([END])
-    tools --> chatbot
+    A[User message] --> B[chatbot node<br/>LLM decides]
+    B -->|needs tool| C[tools node]
+    B -->|no tool needed| E[END]
+    C -->|get_stock_price| B
+    C -->|buy_stocks| D{{interrupt: PAUSE}}
+    D -->|Command resume| F[confirm / edit / cancel]
+    F --> B
 ```
-
 ## 3. Runtime flow
 
 ```mermaid

@@ -4,7 +4,7 @@
    1. Ask the server who is logged in (GET /api/me). If nobody, show the mock login.
    2. On a question, POST it to /api/ask/stream and read the answer as server-sent events.
       The server sends one event each time an agent finishes, so the steps tick off live.
-   3. Show the answer, plus a "how this answer was built" panel (facts and passages).
+   3. Show the answer, plus a "how this answer was built" panel (facts and chunks).
 
    Security note: everything the model writes is added with textContent / text nodes,
    never innerHTML, so a model reply can not inject HTML or scripts into the page.
@@ -326,8 +326,8 @@ function queryText(call) {
 function describe(node, data) {
   if (node === 'router') return [`chose `, code(data.route)];
   if (node === 'metadata_agent') return [code(queryText(data.tool_call || {})), ` found ${plural((data.contracts || []).length, 'contract')}`];
-  if (node === 'rag_agent') return [`${plural((data.passages || []).length, 'passage')} from the contracts`];
-  return ['written from the facts and passages'];
+  if (node === 'rag_agent') return [`${plural((data.chunks || []).length, 'chunk')} from the contracts`];
+  return ['written from the facts and chunks'];
 }
 
 function handleStep(bot, node, ms, data) {
@@ -394,16 +394,16 @@ function traceBody(result) {
   if ((result.contracts || []).length) {
     parts.push(h('div', {}, h('h3', { text: `Facts from Postgres (${result.contracts.length})` }), factsTable(result.contracts)));
   }
-  if ((result.passages || []).length) {
-    parts.push(h('div', {}, h('h3', { text: `Passages from the Knowledge Base (${result.passages.length})` }),
-      h('div', { class: 'passages' }, result.passages.map((p) => h('figure', { class: 'passage' },
-        h('figcaption', {}, h('span', { class: 'cite', text: passageLabel(p) })),
+  if ((result.chunks || []).length) {
+    parts.push(h('div', {}, h('h3', { text: `Chunks from the Knowledge Base (${result.chunks.length})` }),
+      h('div', { class: 'chunks' }, result.chunks.map((p) => h('figure', { class: 'chunk' },
+        h('figcaption', {}, h('span', { class: 'cite', text: chunkLabel(p) })),
         h('p', { text: p.text, tabindex: '0' }))))));
   }
   return parts;
 }
 
-const passageLabel = (p) => `${p.contract_id} ${p.counterparty}`.trim() || 'contract';
+const chunkLabel = (p) => `${p.contract_id} ${p.counterparty}`.trim() || 'contract';
 
 function factsTable(rows) {
   const head = ['Contract', 'Expires', 'Notice deadline', 'Auto-renews', 'Annual value'];
@@ -423,18 +423,30 @@ function factsTable(rows) {
 
 /* ---------- the answer text ---------- */
 
-/** Render the small part of Markdown that models actually use: paragraphs, lists, **bold**, `code`
-    and [citations]. Everything goes in as text nodes, so nothing can inject HTML. */
+/** Render the small part of Markdown that models actually use: paragraphs, lists, tables, **bold**,
+    `code` and [citations]. Everything goes in as text nodes, so nothing can inject HTML. */
 function renderMarkdown(container, text) {
   container.replaceChildren();
   let list = null;
   let paragraph = [];
+  let tableLines = [];
   const flushParagraph = () => {
     if (paragraph.length) container.append(h('p', {}, inline(paragraph.join(' '))));
     paragraph = [];
   };
-  for (const raw of text.split('\n')) {
+  const flushTable = () => {
+    if (tableLines.length) container.append(buildTable(tableLines));
+    tableLines = [];
+  };
+  for (const raw of text.split('\n').flatMap(explodeInlineTable)) {
     const line = raw.trim();
+    if (line.startsWith('|')) {
+      flushParagraph();
+      list = null;
+      tableLines.push(line);
+      continue;
+    }
+    flushTable();
     const bullet = line.match(/^[-*•]\s+(.*)/);
     const numbered = line.match(/^\d+[.)]\s+(.*)/);
     if (bullet || numbered) {
@@ -454,6 +466,48 @@ function renderMarkdown(container, text) {
     }
   }
   flushParagraph();
+  flushTable();
+}
+
+/** Some models put a whole table on ONE line: "| A | B | |---|---| | 1 | 2 | | 3 | 4 |".
+    Detect the |---|---| separator, read the column count from it, and rebuild one line per row. */
+function explodeInlineTable(line) {
+  const sep = line.match(/\|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|/);
+  if (!sep) return [line];
+  const cols = sep[0].split('|').filter((c) => c.trim() !== '').length;
+  const beforeCells = line.slice(0, sep.index).split('|');
+  while (beforeCells.length && beforeCells[beforeCells.length - 1].trim() === '') beforeCells.pop();
+  if (beforeCells.length < cols) return [line];
+  const header = beforeCells.splice(beforeCells.length - cols);
+  const prefix = beforeCells.join('|').trim();
+  const tokens = line.slice(sep.index + sep[0].length).split('|').map((c) => c.trim());
+  tokens.shift();
+  const rows = [];
+  for (let i = 0; i + cols <= tokens.length; i += cols + 1) {
+    const row = tokens.slice(i, i + cols);
+    if (row.every((c) => c === '')) break;
+    rows.push(row);
+  }
+  const asLine = (cells) => `| ${cells.join(' | ')} |`;
+  return [
+    ...(prefix ? [prefix, ''] : []),
+    asLine(header.map((c) => c.trim())),
+    asLine(Array(cols).fill('---')),
+    ...rows.map(asLine),
+  ];
+}
+
+/** A Markdown table: first row is the header, a |---|---| row is skipped, the rest are body rows. */
+function buildTable(lines) {
+  const cells = (line) => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  const isSeparator = (line) => cells(line).every((c) => /^:?-{2,}:?$/.test(c));
+  const rows = lines.filter((l) => !isSeparator(l)).map(cells);
+  const [head, ...body] = rows;
+  if (!head) return h('div');
+  return h('div', { class: 'table-wrap' },
+    h('table', { class: 'answer-table' },
+      h('thead', {}, h('tr', {}, head.map((c) => h('th', {}, inline(c))))),
+      h('tbody', {}, body.map((r) => h('tr', {}, r.map((c) => h('td', {}, inline(c))))))));
 }
 
 function inline(text) {

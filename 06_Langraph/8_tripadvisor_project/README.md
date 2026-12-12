@@ -18,7 +18,7 @@ GROQ_API_KEY=your_groq_key
 ## Run
 
 ```bash
-uv run python trip_planner.py
+cd 08   
 ```
 
 You should see two example questions run — one that only needs the hotel

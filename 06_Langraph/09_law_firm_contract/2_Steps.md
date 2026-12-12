@@ -28,6 +28,7 @@ uploaded s3://langraph-lawfirm-contracts-1234567890-us-east-1-an/contracts/GRN-0
 - Click Create Knowledge Base, then wait 2-5 minutes.
 - Open the data source and click Sync.
 
+## V1_rag
 7) `uv run streamlit run v1_rag_only/app.py`
 
 ## incase you plan to delete the kb
@@ -40,7 +41,7 @@ aws bedrock-agent delete-knowledge-base --region us-east-1 --knowledge-base-id <
 - docker compose -f v2_rag_plus_postgres/docker-compose.yml up -d
 - uv run python v2_rag_plus_postgres/seed.py
 
-## Refernces are in
+## References are in
 - v2_rag_plus_postgres\README.md
 - questions are in v1_rag_only\sample_questions.md
 

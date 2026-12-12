@@ -31,9 +31,9 @@ def show_trace(trace: dict) -> None:
         if trace.get("contracts"):
             st.write("**Facts from Postgres**")
             st.dataframe(trace["contracts"], hide_index=True)
-        if trace.get("passages"):
-            st.write("**Passages from the Knowledge Base**")
-            for p in trace["passages"]:
+        if trace.get("chunks"):
+            st.write("**Chunks from the Knowledge Base**")
+            for p in trace["chunks"]:
                 st.markdown(f"*{label(p)}*")
                 st.text(p["text"])
 
@@ -59,7 +59,7 @@ if question := st.chat_input("Ask about your client's contracts"):
             with st.spinner("Working on it..."):
                 result = graph.invoke({"question": question, "client_id": user["client_id"]})
             st.markdown(result["answer"])
-            trace = {k: result.get(k) for k in ("route", "tool_call", "contracts", "passages")}
+            trace = {k: result.get(k) for k in ("route", "tool_call", "contracts", "chunks")}
             show_trace(trace)
             st.session_state.messages.append({"role": "assistant", "content": result["answer"], "trace": trace})
         except Exception as exc:  # most first-run problems are AWS or Postgres setup: show them plainly

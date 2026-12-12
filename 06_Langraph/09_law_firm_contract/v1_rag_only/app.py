@@ -29,9 +29,9 @@ st.session_state.setdefault("messages", [])
 for m in st.session_state.messages:
     with st.chat_message(m["role"]):
         st.markdown(m["content"])
-        if m.get("passages"):
-            with st.expander("Passages used"):
-                for p in m["passages"]:
+        if m.get("chunks"):
+            with st.expander("Chunks used"):
+                for p in m["chunks"]:
                     st.markdown(f"**{label(p)}**")
                     st.text(p["text"])
 
@@ -45,11 +45,11 @@ if question := st.chat_input("Ask about your client's contracts"):
             with st.spinner("Searching the contracts..."):
                 result = graph.invoke({"question": question, "client_id": user["client_id"]})
             st.markdown(result["answer"])
-            with st.expander("Passages used"):
-                for p in result["passages"]:
+            with st.expander("Chunks used"):
+                for p in result["chunks"]:
                     st.markdown(f"**{label(p)}**")
                     st.text(p["text"])
             st.session_state.messages.append(
-                {"role": "assistant", "content": result["answer"], "passages": result["passages"]})
+                {"role": "assistant", "content": result["answer"], "chunks": result["chunks"]})
         except Exception as exc:  # most first-run problems are AWS setup: show them plainly
             st.error(f"Something went wrong: {exc}")

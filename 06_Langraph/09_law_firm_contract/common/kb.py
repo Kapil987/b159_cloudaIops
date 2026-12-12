@@ -29,7 +29,7 @@ def build_filter(client_id: str, contract_ids: list[str] | None = None) -> dict:
 
 
 def retrieve(question: str, client_id: str, contract_ids: list[str] | None = None, k: int = 5) -> list[dict]:
-    """Return the best-matching passages as dicts: text, source, contract_id, counterparty."""
+    """Return the best-matching chunks as dicts: text, source, contract_id, counterparty."""
     if not KB_ID:
         raise RuntimeError("KB_ID is empty. Create the Knowledge Base and put its id in .env (see README).")
     if contract_ids:
@@ -52,18 +52,18 @@ def retrieve(question: str, client_id: str, contract_ids: list[str] | None = Non
                 f"KB_TYPE is '{KB_TYPE}'. Change it to '{'vector' if KB_TYPE == 'managed' else 'managed'}' in .env."
             ) from exc
         raise
-    passages = []
+    chunks = []
     for item in response.get("retrievalResults", []):
         meta = item.get("metadata", {})
-        passages.append({
+        chunks.append({
             "text": item["content"]["text"],
             "source": item.get("location", {}).get("s3Location", {}).get("uri", ""),
             "contract_id": meta.get("contract_id", ""),
             "counterparty": meta.get("counterparty", ""),
         })
-    return passages
+    return chunks
 
 
 def label(p: dict) -> str:
-    """Short citation label for a passage, like 'NOV-001 CloudServe Inc'."""
+    """Short citation label for a chunk, like 'NOV-001 CloudServe Inc'."""
     return f"{p['contract_id']} {p['counterparty']}".strip() or p["source"]

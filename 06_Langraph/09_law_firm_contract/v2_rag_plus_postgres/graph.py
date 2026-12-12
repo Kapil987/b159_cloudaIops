@@ -8,7 +8,7 @@ v2: RAG + Postgres metadata + a router.
 router          decides what kind of question this is: rag, metadata or both.
 metadata_agent  picks one fixed Postgres query (dates, flags, amounts) and runs it.
 rag_agent       searches the Knowledge Base for clause wording.
-merge           writes one answer from the facts and the passages, with citations.
+merge           writes one answer from the facts and the chunks, with citations.
 
 For "both" the order matters: Postgres first finds WHICH contracts qualify
 (for example, renewing in the next 90 days). Only then does RAG read the clauses of
@@ -43,7 +43,7 @@ class State(Input):
     route: str          # "rag" | "metadata" | "both"
     tool_call: dict     # which Postgres query the metadata agent chose (for the trace)
     contracts: list[dict]
-    passages: list[dict]
+    chunks: list[dict]
     answer: str
 
 
@@ -117,35 +117,35 @@ def after_metadata(state: State) -> str:
 # --- RAG agent (Bedrock Knowledge Base) ----------------------------------------
 
 def rag_agent(state: State) -> dict:
-    """Agent 1: fetch clause passages, limited to the contracts Postgres found (if it ran)."""
+    """Agent 1: fetch clause chunks, limited to the contracts Postgres found (if it ran)."""
     ids = [c["contract_id"] for c in state.get("contracts", [])] or None
-    return {"passages": retrieve(state["question"], state["client_id"], ids)}
+    return {"chunks": retrieve(state["question"], state["client_id"], ids)}
 
 
 # --- merge ------------------------------------------------------------------------
 
 def merge(state: State) -> dict:
     contracts = state.get("contracts", [])
-    passages = state.get("passages", [])
+    chunks = state.get("chunks", [])
     if state["route"] != "rag" and not contracts:
         return {"answer": "No contracts match that in this client's records."}
-    if state["route"] == "rag" and not passages:
+    if state["route"] == "rag" and not chunks:
         return {"answer": "I could not find anything about that in this client's contracts."}
 
     facts = json.dumps(contracts, default=str, indent=1) if contracts else "(none)"
-    context = "\n\n".join(f"[{label(p)}]\n{p['text']}" for p in passages) or "(none)"
+    context = "\n\n".join(f"[{label(p)}]\n{p['text']}" for p in chunks) or "(none)"
     prompt = f"""You are an assistant for a law firm's attorneys. Today's date is {AS_OF_DATE.isoformat()}.
-Answer the question using ONLY the facts and passages below.
-- Dates, amounts and renewal flags come from the FACTS. Clause wording comes from the PASSAGES.
+Answer the question using ONLY the facts and chunks below.
+- Dates, amounts and renewal flags come from the FACTS. Clause wording comes from the CHUNKS.
 - Cite contracts in square brackets, like [NOV-001 CloudServe Inc].
-- When judging a clause such as liability, say which side the client is on if the passage shows it,
+- When judging a clause such as liability, say which side the client is on if the chunk shows it,
   because unlimited liability protects a buyer but is a risk for a seller.
 - If something is missing, say so. Do not guess.
 
 FACTS (from the database):
 {facts}
 
-PASSAGES (from the contracts):
+CHUNKS (from the contracts):
 {context}
 
 Question: {state['question']}"""

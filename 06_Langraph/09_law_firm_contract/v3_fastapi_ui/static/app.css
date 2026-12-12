@@ -174,7 +174,7 @@ h1, h2 { text-wrap: balance; }
 .thread-inner { max-width: var(--measure); margin: 0 auto; display: grid; gap: 1.75rem; }
 /* A grid column is as wide as its widest child unless told otherwise. minmax(0, 1fr) lets
    the column shrink to the screen, so the wide facts table scrolls inside its own box. */
-.thread-inner, .bot-col, .trace-body, .passages, .empty, .suggest { grid-template-columns: minmax(0, 1fr); }
+.thread-inner, .bot-col, .trace-body, .chunks, .empty, .suggest { grid-template-columns: minmax(0, 1fr); }
 
 /* ---------- empty state ---------- */
 
@@ -286,10 +286,10 @@ h1, h2 { text-wrap: balance; }
 .pill.warn { background: var(--warn-soft); border-color: oklch(85% 0.08 80); color: var(--warn); }
 .pill.yes { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-strong); }
 
-.passages { display: grid; gap: 0.5rem; }
-.passage { margin: 0; border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; }
-.passage figcaption { padding: 0.375rem 0.75rem; background: var(--surface-2); border-bottom: 1px solid var(--line); }
-.passage p {
+.chunks { display: grid; gap: 0.5rem; }
+.chunk { margin: 0; border: 1px solid var(--line); border-radius: 0.5rem; overflow: hidden; }
+.chunk figcaption { padding: 0.375rem 0.75rem; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.chunk p {
   padding: 0.625rem 0.75rem; max-height: 9.5rem; overflow: auto;
   white-space: pre-wrap; overflow-wrap: anywhere;
   font-size: 0.8125rem; line-height: 1.55; color: var(--ink);
@@ -303,6 +303,11 @@ h1, h2 { text-wrap: balance; }
 .answer > * + * { margin-top: 0.75rem; }
 .answer ul, .answer ol { padding-left: 1.375rem; display: grid; gap: 0.375rem; }
 .answer strong { font-weight: 600; }
+.answer-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+.answer-table th, .answer-table td { padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; }
+.answer-table th { background: var(--surface-2); font-weight: 600; color: var(--ink-2); white-space: nowrap; border-bottom: 1px solid var(--line); }
+.answer-table td { border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.answer-table tr:last-child td { border-bottom: 0; }
 .cite {
   display: inline-block; white-space: nowrap;
   font-size: 0.75rem; line-height: 1.5; padding: 0 0.5rem; margin: 0 0.125rem;
