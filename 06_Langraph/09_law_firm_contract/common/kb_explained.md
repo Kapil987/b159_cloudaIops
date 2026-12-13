@@ -158,3 +158,88 @@ flowchart TD
     G --> H["Return list of chunks: text, source, contract_id, counterparty"]
     H --> I["label(p) for citations"]
 ```
+
+---
+
+## 4. What happens in V1
+In v1, `contract_ids` doesn't come from anywhere. v1 never passes it, so it stays at its default, `None`.
+
+**The call**
+- [v1_rag_only/graph.py:39](42_course_Sep/06_Langraph/09_law_firm_contract/v1_rag_only/graph.py#L39) is `retrieve(state["question"], state["client_id"])`.
+- That is two arguments. The third parameter, `contract_ids`, takes its default from the signature at [kb.py:31](42_course_Sep/06_Langraph/09_law_firm_contract/common/kb.py#L31): `contract_ids: list[str] | None = None`.
+
+**What `None` does in `retrieve()`**
+- `if contract_ids:` is false, so the `k = ...` adjustment is skipped and `k` stays at 5.
+- `build_filter(client_id, None)` returns only `{"equals": {"key": "client_id", "value": "nova_foods"}}`.
+- Bedrock searches all of that client's contracts and returns the top 5 chunks.
+
+**Why v1 has no list**
+- v1 has no Postgres step, so nothing finds a shortlist of contracts.
+- v2 adds Postgres. Its `rag_agent` builds `ids` from `state["contracts"]` and passes them as the third argument.
+
+## 5. Who calls `build_filter`, and where do its arguments come from?
+
+`build_filter` has one caller: `retrieve()` in this file. `retrieve()` is called by the `rag_agent` node of the v1 and v2 graphs. v3 reuses the v2 graph.
+
+### Example question
+
+Logged in as a Nova Foods attorney. The question: *"Which contracts auto-renew within 90 days and have unlimited liability?"*
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as Attorney (browser)
+    participant A as App (Streamlit / FastAPI)
+    participant G as v2 graph.py
+    participant PG as Postgres (db.py)
+    participant R as kb.retrieve()
+    participant F as kb.build_filter()
+    participant B as Bedrock Knowledge Base
+
+    U->>A: logs in, then asks the question
+    Note over A: client_id = "nova_foods"<br/>taken from the login / signed session cookie
+    A->>G: graph.invoke({question, client_id: "nova_foods"})
+    G->>G: router → route = "both"
+    G->>PG: metadata_agent: auto_renewing_within(client_id, days=90)
+    PG-->>G: state["contracts"] = NOV-001, NOV-003, NOV-004
+    Note over G: rag_agent builds the list:<br/>ids = ["NOV-001", "NOV-003", "NOV-004"]
+    G->>R: retrieve(question, "nova_foods", ids)
+    Note over R: k = min(max(5, 4 x 3), 50) = 12
+    R->>F: build_filter("nova_foods", ids)
+    F-->>R: {"andAll": [client_id equals nova_foods,<br/>contract_id in [NOV-001, NOV-003, NOV-004]]}
+    R->>B: retrieve(text, numberOfResults=12, filter)
+    B-->>R: chunks from those 3 contracts only
+    R-->>G: state["chunks"] (text, source, contract_id, counterparty)
+    G->>G: merge → LLM writes the answer with citations
+    G-->>A: state["answer"]
+    A-->>U: answer shown
+```
+
+### Same call with different inputs
+
+```mermaid
+flowchart LR
+    subgraph v1["v1: rag_agent"]
+        V1["retrieve(question, state['client_id'])"]
+    end
+    subgraph v2["v2 / v3: rag_agent"]
+        V2["ids = contract ids from Postgres, or None<br/>retrieve(question, state['client_id'], ids)"]
+    end
+
+    V1 --> RT["kb.retrieve(question, client_id, contract_ids)"]
+    V2 --> RT
+    RT --> BF["kb.build_filter(client_id, contract_ids)"]
+
+    BF --> O1["contract_ids = None<br/>→ {equals client_id}"]
+    BF --> O2["contract_ids = [NOV-001, NOV-003, NOV-004]<br/>→ {andAll: [equals client_id, in contract_id]}"]
+```
+
+### Argument sources
+
+| Argument | Where it starts | Who can change it |
+| --- | --- | --- |
+| `client_id` | The login. v1/v2 Streamlit: `user["client_id"]`. v3: the signed session cookie, never the request body | Not the LLM, not the user's question |
+| `contract_ids` | v1: not passed (`None`). v2/v3: the rows Postgres returned in `state["contracts"]`, or `None` if empty | Only the Postgres query result. The LLM only picks which fixed query to run |
+| `k` | Default `5` in `retrieve()`, raised by the `4 x len(contract_ids)` line | Code only |
+
+Because both filter values come from code and the database, the model cannot widen the search to another client's contracts.

@@ -61,6 +61,7 @@ Question: {state['question']}"""
 builder = StateGraph(State, input_schema=Input)
 builder.add_node("rag_agent", rag_agent)
 builder.add_node("merge", merge)
+
 builder.add_edge(START, "rag_agent")
 builder.add_edge("rag_agent", "merge")
 builder.add_edge("merge", END)

@@ -50,6 +50,52 @@ Optional: set `SESSION_SECRET` in `.env` (see `.env.example`). Without it, a ran
 
 Only `question` is accepted. There is no `client_id` field to forge. Anything extra in the JSON is dropped, and the real `client_id` is looked up from the session.
 
+## Use it from the command line (curl)
+
+No browser needed. The server remembers who you are in a cookie named `lf_session`, so `curl` has to save it at login and send it back on every call. That is what the cookie jar file (`jar.txt`) is for.
+
+Start the server first (see "Run it"), then in another terminal:
+
+```bash
+# 1. Is it up? (no login needed)
+curl http://localhost:8000/api/health
+
+# 2. Who can I log in as?  (priya = Nova Foods, arjun = Greenfield Retail)
+curl http://localhost:8000/api/users
+
+# 3. Log in. -c saves the cookie into jar.txt
+curl -c jar.txt -X POST http://localhost:8000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"username": "priya"}'
+
+# 4. Check who the server thinks you are. -b sends the cookie back
+curl -b jar.txt http://localhost:8000/api/me
+
+# 5a. Ask, and get one answer when everything is done
+curl -b jar.txt -X POST http://localhost:8000/api/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Which contracts auto-renew within 90 days and have unlimited liability?"}'
+
+# 5b. Ask, and watch the steps arrive live. -N turns off curl's buffering
+curl -N -b jar.txt -X POST http://localhost:8000/api/ask/stream \
+  -H "Content-Type: application/json" \
+  -d '{"question": "Which contracts expire in the next 90 days?"}'
+
+# 6. Log out
+curl -b jar.txt -X POST http://localhost:8000/api/logout
+```
+
+Notes:
+
+- Use the same `jar.txt` for every call after the login. Without `-b jar.txt` you get `401 Please log in.`
+- **Windows PowerShell:** `curl` there is an alias for `Invoke-WebRequest`. Use `curl.exe` instead, and put the JSON in single quotes with the inner quotes escaped, or run these in Git Bash.
+- `/api/ask` returns JSON: `answer`, plus the trace (`route`, `tool_call`, `contracts`, `chunks`). Pipe it through `python -m json.tool` or `jq` to read it.
+- `/api/ask/stream` returns server-sent events. You will see lines like `event: step`, then `data: {...}` (one pair per agent: router, metadata_agent, rag_agent, merge), then `event: done`. If something fails you get `event: error` instead.
+- Try to cheat: add `"client_id": "greenfield_retail"` to the JSON as Priya. It is ignored, because only `question` is read from the body.
+- Interactive docs: http://localhost:8000/docs lets you try the same calls from the browser.
+
+**What was checked:** with the real server started and no AWS credentials, `/api/health` returned `{"status":"ok"}`, `/api/ask` without a login returned 401, the login returned Priya's `client_id` and set the cookie, and `/api/me` showed her with that cookie. `/api/ask/stream` then sent `event: error` with `NoCredentialsError`, which is what you get without AWS set up. A real answer needs working Bedrock and Postgres, which was not tested here. Note that `/api/ask` (not the stream) shows a plain `Internal Server Error` for the same failure, so use the stream when debugging.
+
 ## How async is used here (and what it is not)
 
 - The route handlers are `async def`, and the graph is called with `astream` / `ainvoke`.

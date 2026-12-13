@@ -3,9 +3,7 @@
 The steps to run v2 for the first time. For what v2 does and why, see the [v2 README](README.md).
 
 ```bash
-aws bedrock list-inference-profiles --region us-east-1 --query "infer
-enceProfileSummaries[?contains(inferenceProfileId,'sonnet-4-6')].infere
-nceProfileId"
+aws bedrock list-inference-profiles --region us-east-1 --query "inferenceProfileSummaries[?contains(inferenceProfileId,'sonnet-4-6')].inferenceProfileId"
 [                                                                     
     "global.anthropic.claude-sonnet-4-6",
     "us.anthropic.claude-sonnet-4-6"
