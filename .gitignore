@@ -7,3 +7,7 @@ src
 .env.*
 !.env.example
 !*.env.example
+
+# Claude Code settings, in any folder at any depth
+.claude/
+CLAUDE.local.md

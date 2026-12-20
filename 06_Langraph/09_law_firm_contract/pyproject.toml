@@ -14,3 +14,8 @@ dependencies = [
     "uvicorn>=0.30",
     "itsdangerous>=2.2",
 ]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+]

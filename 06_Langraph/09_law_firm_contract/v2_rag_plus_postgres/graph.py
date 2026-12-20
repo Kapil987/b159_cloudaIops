@@ -119,7 +119,12 @@ def after_metadata(state: State) -> str:
 def rag_agent(state: State) -> dict:
     """Agent 1: fetch clause chunks, limited to the contracts Postgres found (if it ran)."""
     ids = [c["contract_id"] for c in state.get("contracts", [])] or None
-    return {"chunks": retrieve(state["question"], state["client_id"], ids)}
+    chunks = retrieve(state["question"], state["client_id"], ids)
+    # Debug print to the terminal: how many chunks came back, and from which contracts.
+    print(f"[rag_agent] {len(chunks)} chunks from the KB (filter ids: {ids or 'all of ' + state['client_id']})", flush=True)
+    for i, p in enumerate(chunks, 1):
+        print(f"  {i}. {label(p)}: {p['text'][:80].replace(chr(10), ' ')}...", flush=True)
+    return {"chunks": chunks}
 
 
 # --- merge ------------------------------------------------------------------------
