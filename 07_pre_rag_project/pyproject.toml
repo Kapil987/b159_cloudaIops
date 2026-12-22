@@ -1,0 +1,30 @@
+[project]
+name = "pre-rag-project"
+version = "0.1.0"
+description = "Shared environment for the 01-11 warm-up folders (Streamlit, Auth0, gateway, memory, Langfuse, Postgres, Qdrant, reranker, RAGAS, Bedrock Guardrails, Redis) that prepare for the 38_rag_selfhosted_stack capstone"
+requires-python = ">=3.11"
+dependencies = [
+    # 01 streamlit, 02 auth0
+    "streamlit>=1.38.0",
+    "authlib>=1.3.2",
+    "pyjwt>=2.9.0",
+    # 03 gateway, 04 memory, 05 langfuse (all use the OpenAI client against Groq)
+    "openai>=1.50.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.30.0",
+    "langfuse>=2.53.0",
+    # 06 postgres, 07 qdrant, 11 redis
+    "psycopg[binary]>=3.2.3",
+    "qdrant-client>=1.12.1",
+    "redis>=5.2.0",
+    # 08 reranker (exercise 3), 10 guardrails
+    "boto3>=1.34.0",
+    # 09 ragas
+    "ragas>=0.2.10",
+    "datasets>=3.0.0",
+    "langchain-openai>=0.2.0",
+    "langchain-huggingface>=0.1.0",
+    "sentence-transformers",
+    # shared
+    "python-dotenv>=1.0.1",
+]
