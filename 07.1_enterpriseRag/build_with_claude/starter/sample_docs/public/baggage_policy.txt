@@ -1,0 +1,15 @@
+Skylark Air: Baggage Policy
+Version 1. Effective 1 March 2026.
+(Fictional company, created for training.)
+
+Cabin bags: Every passenger can bring one cabin bag of up to 7 kg. The maximum size is 55 x 35 x 25 cm.
+
+Checked bags: Saver tickets do not include a checked bag. Flex tickets include one checked bag of up to 23 kg.
+
+Extra weight: Checked bags heavier than the allowance cost 12 dollars for each extra kg. No single bag can weigh more than 32 kg.
+
+Power banks and spare batteries: Power banks and spare lithium batteries must be carried in the cabin bag. They are not allowed in checked bags.
+
+Musical instruments: A small instrument such as a violin can replace the cabin bag. Larger instruments need their own paid seat, which must be booked by phone at least 48 hours before departure.
+
+Lost or delayed bags: Report a missing bag at the airport baggage desk before leaving the arrivals hall. If the bag is not returned within 21 days, it is treated as lost and the passenger can file a claim.

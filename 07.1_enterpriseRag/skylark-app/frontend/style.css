@@ -1,0 +1,401 @@
+/* ==========================================================================
+   RAG Mission Control — theme: deep space navy + neon cyan/magenta
+   ========================================================================== */
+
+:root {
+  --bg-0: #05060f;
+  --bg-1: #0a0e21;
+  --bg-2: #10162e;
+  --panel: rgba(18, 22, 46, 0.72);
+  --panel-border: rgba(120, 150, 255, 0.16);
+  --text-0: #eef1ff;
+  --text-1: #9aa4c8;
+  --cyan: #00f6ff;
+  --magenta: #b53bff;
+  --pink: #ff3ea5;
+  --green: #35ffb0;
+  --red: #ff4d6d;
+  --amber: #ffcb47;
+  --radius: 14px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: radial-gradient(ellipse at 20% -10%, #1a1250 0%, var(--bg-0) 55%),
+              radial-gradient(ellipse at 90% 110%, #051a3a 0%, var(--bg-0) 60%);
+  background-color: var(--bg-0);
+  color: var(--text-0);
+  font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+  overflow-x: hidden;
+}
+
+/* Capped to the real viewport (not min-height) + overflow:hidden -- this
+   is what actually stops the whole PAGE from scrolling. Previously .app
+   only had a min-height floor, so any panel whose natural content (a
+   long chat, several opened ops accordions) was taller than the
+   viewport made .app itself grow past 100vh, and since nothing clipped
+   that, the page grew a scrollbar and dragged everything -- including
+   the now-short pipeline list -- down with it. Reverted on narrow
+   screens below, where stacked panels genuinely need normal page
+   scrolling. */
+.app { height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+/* ---------------- Auth gate ---------------- */
+.auth-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 30%, #1a1250 0%, var(--bg-0) 65%);
+}
+.auth-card {
+  width: min(420px, 90vw);
+  padding: 32px 28px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  backdrop-filter: blur(10px);
+  box-shadow: 0 0 50px -10px rgba(0, 246, 255, 0.15);
+  text-align: center;
+}
+.auth-card .brand { justify-content: center; margin-bottom: 14px; }
+.auth-copy { color: var(--text-1); font-size: 0.85rem; line-height: 1.5; margin: 0 0 22px; }
+.login-btn {
+  width: 100%;
+  background: linear-gradient(135deg, var(--cyan), var(--magenta));
+  border: none;
+  color: #06070f;
+  font-weight: 700;
+  font-size: 0.9rem;
+  border-radius: 10px;
+  padding: 12px 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.login-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 24px -6px var(--cyan); }
+.login-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.auth-note { color: var(--red); font-size: 0.76rem; margin: 14px 0 0; min-height: 1em; }
+.auth-status { font-size: 0.78rem; color: var(--text-1); }
+.auth-status strong { color: var(--text-0); }
+
+/* ---------------- Top bar ---------------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 26px;
+  background: linear-gradient(90deg, rgba(10, 14, 33, 0.95), rgba(16, 22, 46, 0.85));
+  border-bottom: 1px solid var(--panel-border);
+  backdrop-filter: blur(6px);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand-glow {
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan), 0 0 22px var(--cyan);
+  font-size: 1.3rem;
+  animation: pulseGlowIcon 2.4s ease-in-out infinite;
+}
+.brand-text { font-weight: 700; font-size: 1.15rem; letter-spacing: 0.03em; }
+.brand-sub { color: var(--text-1); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.profile-switcher { display: flex; align-items: center; gap: 10px; }
+.profile-switcher label { font-size: 0.78rem; color: var(--text-1); }
+.profile-switcher select {
+  background: var(--bg-2);
+  color: var(--text-0);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+.conn-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  display: inline-block;
+  box-shadow: 0 0 6px currentColor;
+}
+.conn-unknown { background: var(--amber); color: var(--amber); animation: pulseDot 1.2s infinite; }
+.conn-ok { background: var(--green); color: var(--green); }
+.conn-down { background: var(--red); color: var(--red); }
+.conn-label { font-size: 0.78rem; color: var(--text-1); }
+
+/* ---------------- Grid layout ---------------- */
+.grid {
+  flex: 1;
+  min-height: 0; /* let this actually shrink to the space .app has left,
+                    instead of growing to fit its content and pushing
+                    .app (and the page) taller than the viewport */
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.75fr;
+  gap: 18px;
+  padding: 18px;
+  /* align-items: stretch (the default -- no longer overridden to
+     "start") is what makes every panel exactly fill this row's height
+     below the topbar. Combined with .panel's own min-height:0 +
+     overflow-y:auto below, each panel handles its OWN overflow
+     internally instead of growing past its row and forcing a
+     page-level scrollbar. */
+}
+@media (max-width: 1100px) {
+  .app { height: auto; overflow: visible; }
+  .grid { grid-template-columns: 1fr; height: auto; }
+  .panel { height: auto; overflow: visible; }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 12px 14px 10px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 10px 40px -20px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* safety net, not the primary scroll mechanism -- normally invisible
+     because each panel's real content (chat's .messages, ops-panel's
+     .ops-result) has its own dedicated inner scroll region below. Only
+     kicks in if a panel's content is taller than the row even after
+     that (e.g. every ops accordion opened at once on a short window). */
+  overflow-y: auto;
+}
+
+.panel h2 {
+  margin: 0 0 2px;
+  font-size: 0.85rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: 0.02em;
+}
+.panel h2 .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+.hint { color: var(--text-1); font-size: 0.68rem; margin: 0 0 6px; }
+
+/* ---------------- Pipeline panel: compact linear stage list ---------------- */
+/* No sticky, no max-height, no overflow -- ported from
+   35_rag_with_pg1_richUI's proven no-scroll technique. The panel is
+   simply short by construction (9 one-line cards + 8 thin connectors),
+   so it naturally sits beside the chat panel without ever needing its
+   own scrollbar, at any zoom level. */
+.stage-list { display: flex; flex-direction: column; }
+
+.stage {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: rgba(14, 18, 38, 0.82);
+  border: 1px solid rgba(120, 140, 200, 0.25);
+  opacity: 0.55;
+  transform: scale(0.98);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease, background 0.25s ease, opacity 0.2s ease;
+}
+
+.stage-icon {
+  font-size: 0.75rem;
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.stage-body { flex: 1; min-width: 0; }
+/* nowrap + ellipsis on both lines is what keeps every card's height
+   identical regardless of text length -- the box-height-drift bug that
+   caused the original branching diagram to overlap can't happen here. */
+.stage-title { font-size: 0.64rem; font-weight: 600; color: var(--text-0); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-detail { font-size: 0.55rem; color: var(--text-1); margin-top: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.stage-status {
+  width: 9px;
+  height: 9px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1.5px solid rgba(120, 140, 200, 0.3);
+  transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.connector {
+  width: 2px;
+  height: 6px;
+  margin-left: 16px;
+  background: linear-gradient(to bottom, rgba(120, 140, 200, 0.3), transparent);
+}
+
+.stage.active {
+  opacity: 1;
+  transform: scale(1);
+  border-color: var(--cyan);
+  background: rgba(0, 246, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(0, 246, 255, 0.25), 0 0 22px rgba(0, 246, 255, 0.4);
+  animation: nodePulse 1.1s ease-in-out infinite;
+}
+.stage.active .stage-status {
+  border-color: var(--cyan);
+  background: var(--cyan);
+  box-shadow: 0 0 8px var(--cyan);
+}
+
+.stage.done {
+  opacity: 1;
+  transform: scale(1);
+  border-color: var(--green);
+  background: rgba(53, 255, 176, 0.07);
+  box-shadow: 0 0 14px rgba(53, 255, 176, 0.3);
+}
+.stage.done .stage-status { border-color: var(--green); background: var(--green); box-shadow: 0 0 6px var(--green); }
+.stage.done .stage-status::after { content: "✓"; display: block; font-size: 0.4rem; line-height: 6px; text-align: center; color: #06070f; }
+
+.stage.blocked {
+  opacity: 1;
+  transform: scale(1);
+  border-color: var(--red);
+  background: rgba(255, 77, 109, 0.12);
+  box-shadow: 0 0 22px rgba(255, 77, 109, 0.55);
+  animation: shake 0.4s ease;
+}
+.stage.blocked .stage-status { border-color: var(--red); background: var(--red); box-shadow: 0 0 8px var(--red); }
+
+.stage.skipped { opacity: 0.25; transform: scale(0.98); }
+
+/* Output guardrail: same active/done border-color + status-dot feedback
+   as every other stage, just without the neon box-shadow glow/pulse --
+   keeps this one card visually calm instead of pulsing right before the
+   final answer is delivered. */
+#stage-guardrail_output.active { animation: none; box-shadow: none; }
+#stage-guardrail_output.done { box-shadow: none; }
+
+/* stage log under the diagram */
+.stage-log {
+  margin-top: 6px;
+  max-height: 80px;
+  overflow-y: auto;
+  font-size: 0.66rem;
+  font-family: "Cascadia Code", "Consolas", monospace;
+  color: var(--text-1);
+  border-top: 1px solid var(--panel-border);
+  padding-top: 8px;
+}
+.stage-log .row { padding: 2px 0; display: flex; gap: 8px; }
+.stage-log .t { color: #566; min-width: 66px; }
+.stage-log .ok { color: var(--green); }
+.stage-log .warn { color: var(--red); }
+.stage-log .go { color: var(--cyan); }
+
+/* ---------------- Chat panel ---------------- */
+/* overflow:hidden overrides .panel's generic overflow-y:auto safety net
+   here -- the chat log (.messages) is the ONE deliberate scroll region,
+   so the outer panel itself should never scroll as a whole (that would
+   risk the composer/input scrolling out of view along with old
+   messages). */
+.chat-panel { overflow: hidden; }
+.messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 2px 10px;
+}
+.msg { max-width: 92%; padding: 10px 13px; border-radius: 12px; font-size: 0.88rem; line-height: 1.45; animation: fadeInUp 0.25s ease; }
+.msg.user { align-self: flex-end; background: linear-gradient(135deg, rgba(0,246,255,0.16), rgba(181,59,255,0.16)); border: 1px solid rgba(0,246,255,0.25); }
+.msg.bot { align-self: flex-start; background: rgba(255,255,255,0.04); border: 1px solid var(--panel-border); }
+.msg.blocked { align-self: flex-start; background: rgba(255,77,109,0.1); border: 1px solid rgba(255,77,109,0.4); color: #ffd7de; }
+.msg .meta { margin-top: 6px; font-size: 0.68rem; color: var(--text-1); display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.badge { padding: 1px 7px; border-radius: 20px; font-size: 0.65rem; border: 1px solid var(--panel-border); }
+.badge.document { color: var(--cyan); border-color: rgba(0,246,255,0.35); }
+.badge.general { color: var(--magenta); border-color: rgba(181,59,255,0.35); }
+
+.sources { margin-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.source-card { background: rgba(255,255,255,0.03); border: 1px solid var(--panel-border); border-radius: 8px; padding: 6px 9px; font-size: 0.72rem; }
+.source-card .src-name { color: var(--cyan); font-weight: 600; }
+.source-card .src-score { color: var(--text-1); }
+.source-card .src-snippet { color: var(--text-1); margin-top: 4px; font-style: italic; opacity: 0.85; }
+
+.fb-btns { display: inline-flex; gap: 6px; }
+.fb-btns button {
+  background: transparent; border: 1px solid var(--panel-border); border-radius: 6px;
+  color: var(--text-1); cursor: pointer; padding: 1px 7px; font-size: 0.72rem;
+}
+.fb-btns button:hover { border-color: var(--cyan); color: var(--cyan); }
+.fb-btns button.picked { border-color: var(--green); color: var(--green); }
+
+.composer { display: flex; gap: 10px; padding-top: 10px; border-top: 1px solid var(--panel-border); }
+.composer input {
+  flex: 1; background: var(--bg-2); border: 1px solid var(--panel-border);
+  color: var(--text-0); border-radius: 10px; padding: 11px 14px; font-size: 0.9rem;
+}
+.composer input:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 0 2px rgba(0,246,255,0.15); }
+.composer button {
+  background: linear-gradient(135deg, var(--cyan), var(--magenta));
+  border: none; color: #06070f; font-weight: 700; border-radius: 10px;
+  padding: 0 20px; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.composer button:hover { transform: translateY(-1px); box-shadow: 0 6px 20px -6px var(--cyan); }
+.composer button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+/* ---------------- Ops panel ---------------- */
+.ops-panel details { border: 1px solid var(--panel-border); border-radius: 10px; margin-bottom: 10px; padding: 8px 10px; }
+.ops-panel summary { cursor: pointer; font-size: 0.85rem; font-weight: 600; }
+.ops-form { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.ops-form input[type="text"], .ops-form input[type="file"] {
+  background: var(--bg-2); border: 1px solid var(--panel-border); color: var(--text-0);
+  border-radius: 8px; padding: 7px 9px; font-size: 0.8rem;
+}
+.checkbox { display: flex; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-1); }
+.acl-label { font-size: 0.76rem; color: var(--text-1); }
+.acl-checks { display: flex; flex-direction: column; gap: 4px; padding: 6px 9px; border: 1px solid var(--panel-border); border-radius: 8px; background: var(--bg-2); }
+.ops-form button, .ghost-btn {
+  background: rgba(0,246,255,0.1); border: 1px solid rgba(0,246,255,0.35); color: var(--cyan);
+  border-radius: 8px; padding: 7px 10px; cursor: pointer; font-size: 0.8rem; margin-top: 4px;
+}
+.ops-form button:hover, .ghost-btn:hover { background: rgba(0,246,255,0.2); }
+.ops-result { margin-top: 8px; font-size: 0.74rem; color: var(--text-1); max-height: 220px; overflow-y: auto; white-space: pre-line; }
+.pending-item { border: 1px solid var(--panel-border); border-radius: 8px; padding: 7px 9px; margin-bottom: 6px; }
+.pending-item .actions { display: flex; gap: 6px; margin-top: 6px; }
+.pending-item button { font-size: 0.72rem; padding: 3px 9px; border-radius: 6px; cursor: pointer; border: 1px solid var(--panel-border); background: transparent; color: var(--text-0); }
+.pending-item button.approve { border-color: var(--green); color: var(--green); }
+.pending-item button.reject { border-color: var(--red); color: var(--red); }
+
+/* ---------------- Animations ---------------- */
+@keyframes pulseGlowIcon {
+  0%, 100% { text-shadow: 0 0 8px var(--cyan), 0 0 18px var(--cyan); }
+  50% { text-shadow: 0 0 14px var(--cyan), 0 0 34px var(--cyan); }
+}
+@keyframes pulseDot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes nodePulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0,246,255,0.25), 0 0 18px rgba(0,246,255,0.4); }
+  50% { box-shadow: 0 0 0 1px rgba(0,246,255,0.4), 0 0 34px rgba(0,246,255,0.75); }
+}
+@keyframes shake {
+  0%, 100% { transform: scale(1) translateX(0); }
+  25% { transform: scale(1) translateX(-4px); }
+  75% { transform: scale(1) translateX(4px); }
+}
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(120,140,200,0.3); border-radius: 6px; }
+::-webkit-scrollbar-track { background: transparent; }

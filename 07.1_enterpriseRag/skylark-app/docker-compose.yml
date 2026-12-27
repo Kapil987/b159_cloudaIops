@@ -1,0 +1,150 @@
+# Skylark Air document assistant: the whole app in one command.
+#   docker compose up -d --build
+# Databases have no public ports. Only the page (8501) and the API (8000) are open.
+name: skylark-rag
+
+services:
+  postgres:
+    image: postgres:18.7
+    environment:
+      - POSTGRES_USER=rag
+      - POSTGRES_PASSWORD=rag
+      - POSTGRES_DB=rag
+    volumes:
+      - pgdata:/var/lib/postgresql
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.20.4
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+  # Web page to look inside Postgres. This server only: forward port 8081 in VS Code to open it.
+  adminer:
+    image: adminer:5
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - postgres
+    restart: unless-stopped
+
+  redis:
+    image: redis/redis-stack-server:7.4.0-v8
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  # Web page to look inside Redis. This server only: forward port 5540 in VS Code to open it.
+  redis_ui:
+    image: redis/redisinsight:3.12
+    ports:
+      - "127.0.0.1:5540:5540"
+    environment:
+      - RI_REDIS_HOST=redis
+      - RI_REDIS_PORT=6379
+      - RI_REDIS_ALIAS=Skylark Redis
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  bifrost:
+    image: maximhq/bifrost:v2.9.2
+    ports:
+      - "8080:8080"  # Bifrost: dashboard needs a login, model calls (/v1) do not. To make it private again: "127.0.0.1:8080:8080"
+    volumes:
+      - ./backend/bifrost-data:/app/data
+      - ~/.aws:/home/appuser/.aws:ro
+    env_file: .env
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # Creates the tables and the vector collection, then exits.
+  init:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.api
+    env_file: .env
+    environment:
+      - POSTGRES_DSN=postgresql://rag:rag@postgres:5432/rag
+      - QDRANT_URL=http://qdrant:6333
+    entrypoint: >
+      /bin/sh -c "
+      until python -c 'from app.db import get_connection; get_connection().close()' 2>/dev/null; do echo '[init] waiting for postgres...'; sleep 2; done;
+      python init_db.py;
+      until python -c 'from app.retrieval.vector_store import client; client.get_collections()' 2>/dev/null; do echo '[init] waiting for qdrant...'; sleep 2; done;
+      python init_qdrant.py;
+      echo '[init] schema + collection ready.';
+      "
+    depends_on:
+      - postgres
+      - qdrant
+    restart: "no"
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.api
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      - POSTGRES_DSN=postgresql://rag:rag@postgres:5432/rag
+      - QDRANT_URL=http://qdrant:6333
+      - REDIS_URL=redis://redis:6379/0
+      - BIFROST_URL=http://bifrost:8080/v1
+    volumes:
+      - ~/.aws:/home/appuser/.aws:ro
+    depends_on:
+      postgres:
+        condition: service_started
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+      bifrost:
+        condition: service_started
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    env_file: .env
+    environment:
+      - POSTGRES_DSN=postgresql://rag:rag@postgres:5432/rag
+      - QDRANT_URL=http://qdrant:6333
+      - REDIS_URL=redis://redis:6379/0
+      - BIFROST_URL=http://bifrost:8080/v1
+    volumes:
+      - ~/.aws:/home/appuser/.aws:ro
+    depends_on:
+      postgres:
+        condition: service_started
+      qdrant:
+        condition: service_started
+      redis:
+        condition: service_started
+      bifrost:
+        condition: service_started
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:alpine
+    ports:
+      - "8501:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  qdrant_data:
+  redis_data:

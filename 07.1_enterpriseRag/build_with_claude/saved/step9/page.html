@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skylark Air assistant</title>
+<style>
+  body { margin: 0; font: 16px system-ui, sans-serif; background: #0b1020; color: #e6ebff; }
+  main { display: grid; grid-template-columns: 280px 1fr 320px; gap: 16px; padding: 16px; min-height: 100vh; box-sizing: border-box; }
+  section { background: #141b33; border: 1px solid #2a3560; border-radius: 12px; padding: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .box { padding: 10px 12px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #2a3560; transition: .3s; }
+  .box small { display: block; color: #9aa6d6; min-height: 1.2em; overflow-wrap: anywhere; }
+  .active { border-color: #ffd166; box-shadow: 0 0 14px #ffd16688; animation: pulse 1s infinite; }
+  .done { border-color: #06d6a0; background: #0d2f33; }
+  .blocked { border-color: #ef476f; background: #3a1526; animation: shake .4s; }
+  .skipped { opacity: .3; }
+  @keyframes pulse { 50% { box-shadow: 0 0 4px #ffd16644; } }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  #chat { min-height: 60vh; }
+  .msg { padding: 10px 14px; border-radius: 10px; margin: 8px 0; max-width: 85%; white-space: pre-wrap; }
+  .me { background: #2f4bd8; margin-left: auto; width: fit-content; }
+  .bot { background: #1e2747; width: fit-content; }
+  form { display: flex; gap: 8px; }
+  input, select, button { font: inherit; padding: 9px; border-radius: 8px; border: 1px solid #3a477a; background: #0b1020; color: inherit; }
+  form input { flex: 1; min-width: 0; }
+  button { background: #2f4bd8; cursor: pointer; }
+  button:disabled { opacity: .5; }
+  .doc { border-bottom: 1px solid #2a3560; padding: 8px 0; font-size: 14px; }
+  .note { color: #9aa6d6; font-size: 13px; }
+  @media (max-width: 950px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <section><h2>What is happening</h2><div id="boxes"></div></section>
+  <section>
+    <h2>Skylark Air assistant</h2>
+    <label>I am <select id="role"><option value="public">a passenger</option><option value="staff">staff</option><option value="manager">a manager</option></select></label>
+    <p class="note">Demo only. In the full app the role comes from the login.</p>
+    <div id="chat" aria-live="polite"></div>
+    <form id="form"><input id="question" placeholder="Ask about refunds, baggage or a DX code" aria-label="Question" required><button>Ask</button></form>
+  </section>
+  <section><h2>Documents</h2><div id="docs"></div></section>
+</main>
+<script>
+const STEPS = {
+  check_question: "🛡️ Check the question", recall: "🧠 Remember", planner: "🧭 Planner",
+  search: "📚 Search documents", write: "✍️ Write the answer", check_answer: "🛡️ Check the answer",
+  chat: "💬 Normal chat", save: "💾 Save",
+};
+const NEXT = { check_question: "recall", recall: "planner", search: "write", write: "check_answer", check_answer: "save", chat: "save" };
+const $ = (id) => document.getElementById(id);
+const box = (name) => $("box-" + name);
+
+function reset() {
+  $("boxes").replaceChildren(...Object.entries(STEPS).map(([name, title]) => {
+    const div = document.createElement("div");
+    div.className = "box"; div.id = "box-" + name; div.textContent = title;
+    div.append(document.createElement("small"));
+    return div;
+  }));
+}
+function mark(name, state, text = "") {
+  box(name).className = "box " + state;
+  if (text) box(name).querySelector("small").textContent = text;
+}
+function say(who, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + who; div.textContent = text;
+  $("chat").append(div); div.scrollIntoView({ block: "nearest" });
+}
+function show(m) {
+  if (m.answer) {
+    document.querySelectorAll(".box").forEach((b) => { if (b.className === "box " || b.className === "box") b.classList.add("skipped"); });
+    return say("bot", m.answer);
+  }
+  if (m.blocked) return mark(m.step, "blocked", "blocked");
+  mark(m.step, "done", m.route || [...new Set(m.sources)].join(", "));
+  const next = m.step === "planner" ? (m.route === "document" ? "search" : "chat") : NEXT[m.step];
+  if (next) mark(next, "active");
+}
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const question = $("question").value, role = $("role").value, button = e.target.querySelector("button");
+  $("question").value = ""; button.disabled = true;
+  reset(); say("me", question); mark("check_question", "active");
+  try {
+    const res = await fetch("/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, role, user: "page-" + role }) });
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let text = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      text += value;
+      const parts = text.split("\n\n");
+      text = parts.pop();
+      parts.forEach((p) => show(JSON.parse(p.slice(6))));
+    }
+  } catch { say("bot", "The server did not answer."); }
+  button.disabled = false; $("question").focus();
+};
+async function documents() {
+  const docs = await (await fetch("/documents")).json();
+  $("docs").replaceChildren(...docs.map((d) => {
+    const div = document.createElement("div");
+    div.className = "doc"; div.textContent = `${d.id}. ${d.name} v${d.version} · ${d.access} · ${d.status} `;
+    if (d.status === "pending" && $("role").value === "manager") {
+      for (const action of ["approve", "reject"]) {
+        const b = document.createElement("button");
+        b.textContent = action;
+        b.onclick = async () => { await fetch(`/documents/${d.id}/${action}?role=manager`, { method: "POST" }); documents(); };
+        div.append(b, " ");
+      }
+    }
+    return div;
+  }));
+}
+reset(); documents(); setInterval(() => documents().catch(() => {}), 2000);
+$("role").onchange = documents;
+</script>
+</body>
+</html>

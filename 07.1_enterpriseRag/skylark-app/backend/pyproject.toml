@@ -1,0 +1,61 @@
+[project]
+name = "skylark-rag"
+version = "0.1.0"
+description = "Self-hosted RAG stack: Bifrost, Qdrant, Redis, LangSmith, Auth0/ACLs"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "psycopg[binary]>=3.2.3",
+    "pydantic-settings>=2.6.1",
+    "python-dotenv>=1.0.1",
+]
+
+# Per-service extras so each Docker image installs only what that service
+# actually imports (see Dockerfile.api / Dockerfile.streamlit /
+# Dockerfile.worker). For local dev across all CLI
+# scripts (ingest.py, ask.py, test_connections.py, wipe_db.py), run
+# `uv sync --all-extras`.
+[project.optional-dependencies]
+# api.py — FastAPI backend: agent graph, hybrid retrieval, generation
+# (via Bifrost/openai SDK), guardrails, memory, S3/Redis queue.
+api = [
+    "fastapi>=0.115.6",
+    "uvicorn[standard]>=0.32.1",
+    "python-multipart>=0.0.20",
+    "langsmith>=0.3.0",
+    # langgraph_checkpoint_aws>=1.2.1 requires langgraph>=1.0.0 (a major
+    # version bump from the 0.2.x this project originally pinned) — since
+    # uv resolves this extra into one shared environment, this floor
+    # applies everywhere langgraph is used. app/agents/graph.py's exact
+    # API surface (StateGraph/END/set_entry_point/add_node/
+    # add_conditional_edges/compile) is confirmed unchanged and not
+    # deprecated on langgraph 1.0+.
+    "langgraph>=1.0.0",
+    # app.memory.agentcore_backend — AWS's own recommended LangChain/
+    # LangGraph integration for AgentCore Memory (AgentCoreMemoryStore),
+    # used instead of hand-rolled boto3 calls to
+    # create_event/retrieve_memory_records. Off while
+    # AGENTCORE_MEMORY_ID is empty.
+    "langgraph-checkpoint-aws>=1.2.1",
+    "openai>=1.57.0",
+    "boto3>=1.35.68",
+    "redis>=5.2.0",
+    "numpy>=2.1.3",
+    "qdrant-client>=1.12.1",
+    # app.auth — Auth0 login (get_login_url/exchange_code_for_user), used
+    # both by streamlit_app.py directly and by api.py for role checks.
+    "authlib>=1.3.2",
+    "pyjwt>=2.9.0",
+]
+# worker.py — Redis Streams-driven ingestion: download from S3, parse
+# (PyMuPDF + lxml), chunk, embed (via Bifrost), insert.
+worker = [
+    "langsmith>=0.3.0",
+    "boto3>=1.35.68",
+    "redis>=5.2.0",
+    "openai>=1.57.0",
+    "numpy>=2.1.3",
+    "pymupdf>=1.24.0",
+    "lxml>=5.3.0",
+    "qdrant-client>=1.12.1",
+]

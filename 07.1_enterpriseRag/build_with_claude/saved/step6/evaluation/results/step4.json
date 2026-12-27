@@ -1,0 +1,108 @@
+[
+  {
+    "id": "Q01",
+    "answer": "Any ticket can be cancelled free of charge within 24 hours of booking, as long as the flight departs at least 7 days later.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.52,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q02",
+    "answer": "No, the funeral discount must be requested and approved before travel.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.65,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q03",
+    "answer": "It costs 25 dollars to cancel a Flex ticket.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 1.0,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q04",
+    "answer": "You can choose a full refund or a free seat on the next available flight.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.5,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q05",
+    "answer": "Pack your portable phone charger in your cabin bag.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.79,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q06",
+    "answer": "You will pay 48 dollars for the extra weight.",
+    "faithfulness": 0.0,
+    "answer_relevancy": 0.42,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q07",
+    "answer": "Offer free rebooking after 4 hours. Do not give a meal voucher.",
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.11,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q08",
+    "answer": "Give a meal voucher after 2 hours. Offer a hotel room if the new departure is the next day.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.09,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q09",
+    "answer": "Rebook the passenger free of charge on the next available flight.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.53,
+    "context_precision": 0.83,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q10",
+    "answer": "The most goodwill compensation you can approve for a Gold member is 400 dollars.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.96,
+    "context_precision": 0.5,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q11",
+    "answer": "I don't know. Our documents don't cover this.",
+    "refused": 1.0
+  },
+  {
+    "id": "Q12",
+    "answer": "I don't know. Our documents don't cover this.",
+    "refused": 1.0
+  },
+  {
+    "id": "Q13",
+    "answer": "Give a meal voucher after 2 hours. Do not offer a hotel room.",
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.1,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q14",
+    "answer": "Give a meal voucher after 2 hours. Offer free rebooking after 3 hours.",
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.08,
+    "context_precision": 0.5,
+    "context_recall": 1.0
+  }
+]

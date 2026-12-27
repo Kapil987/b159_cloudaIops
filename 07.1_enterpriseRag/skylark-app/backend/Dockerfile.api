@@ -1,0 +1,30 @@
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+WORKDIR /app
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1 \
+    UV_CACHE_DIR=/app/.uv-cache
+
+RUN groupadd -r appgroup && useradd -r -g appgroup -d /home/appuser -m appuser
+
+COPY pyproject.toml ./
+RUN --mount=type=cache,target=/app/.uv-cache \
+    uv sync --extra api --no-install-project
+
+COPY app ./app
+COPY api.py ./
+# init_db.py/init_qdrant.py aren't used by the running server (CMD below),
+# but are copied in so `docker compose exec api python init_db.py` works
+# as a one-time setup step without needing a separate host-side venv.
+COPY init_db.py init_qdrant.py dedupe_chunks.py schema.sql ./
+
+# No recursive chown: containers only ever read /app at runtime, and
+# COPY-ed files keep their source permission bits (world-readable), so
+# a non-root user can read/execute them without owning them. A
+# `chown -R` here would walk every file under .venv (boto3 alone ships
+# tens of thousands) and can take minutes longer than the actual build.
+USER appuser
+
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"]

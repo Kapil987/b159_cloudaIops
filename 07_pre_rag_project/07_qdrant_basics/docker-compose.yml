@@ -1,0 +1,17 @@
+# Pinned to qdrant/qdrant:v1.19.0 — the exact version
+# 38_rag_selfhosted_stack/docker-compose.yml pins (confirmed via
+# Qdrant's own GitHub releases as current when that project pinned
+# it), not `latest`. What you practice here is the same version you'll
+# run in the capstone.
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.19.0
+    ports:
+      - "6333:6333"
+      - "6334:6334"  # gRPC port — not used by these exercises, exposed for completeness
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+
+volumes:
+  qdrant_data:

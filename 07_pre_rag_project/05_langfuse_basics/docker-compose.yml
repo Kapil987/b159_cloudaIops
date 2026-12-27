@@ -1,0 +1,132 @@
+# Self-hosted Langfuse — the "Option B" the README's Setup section
+# mentions, extracted from 38_rag_selfhosted_stack/docker-compose.yml's
+# langfuse-* services, at the SAME pinned image versions, so what you
+# run here matches the capstone exactly if you ever compare the two.
+#
+# This is NOT required for any exercise in this folder — the exercises
+# only need a `LANGFUSE_HOST`/keys in .env, and Langfuse Cloud's free
+# tier (Option A in the README) gets you there in under 2 minutes with
+# zero containers. Use this file only if you specifically want to see
+# the self-hosted deployment story (6 containers: its own dedicated
+# Postgres + ClickHouse + Redis + MinIO, isolated from anything else on
+# your machine, plus the web UI and background worker).
+services:
+  langfuse-postgres:
+    image: postgres:18.4
+    environment:
+      - POSTGRES_USER=langfuse
+      - POSTGRES_PASSWORD=langfuse
+      - POSTGRES_DB=langfuse
+    volumes:
+      # postgres:18+ expects this mount at /var/lib/postgresql, not
+      # .../data directly — same note as 06_postgresql_basics.
+      - langfuse_pgdata:/var/lib/postgresql
+    restart: unless-stopped
+
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:26.7.3.19
+    environment:
+      - CLICKHOUSE_USER=langfuse
+      - CLICKHOUSE_PASSWORD=langfuse
+    ports:
+      - "8123:8123"
+    volumes:
+      - langfuse_clickhouse:/var/lib/clickhouse
+      - ./clickhouse-config/cluster.xml:/etc/clickhouse-server/config.d/cluster.xml:ro
+    restart: unless-stopped
+
+  langfuse-redis:
+    image: redis:7.4.7-alpine
+    volumes:
+      - langfuse_redis:/data
+    restart: unless-stopped
+
+  langfuse-minio:
+    image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
+    command: server /data --console-address ":9091"
+    environment:
+      - MINIO_ROOT_USER=langfuse
+      - MINIO_ROOT_PASSWORD=langfuse123
+    volumes:
+      - langfuse_minio:/data
+    restart: unless-stopped
+
+  # MinIO doesn't auto-create buckets just because a client references
+  # one — without this, langfuse-web/langfuse-worker fail every trace
+  # upload with "NoSuchBucket: The specified bucket does not exist".
+  langfuse-minio-init:
+    image: quay.io/minio/mc:RELEASE.2025-08-13T08-35-41Z
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set langfuse http://langfuse-minio:9000 langfuse langfuse123; do sleep 1; done;
+      mc mb --ignore-existing langfuse/langfuse;
+      "
+    depends_on:
+      - langfuse-minio
+    restart: "no"
+
+  langfuse-web:
+    image: langfuse/langfuse:4.6.0
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=postgresql://langfuse:langfuse@langfuse-postgres:5432/langfuse
+      - CLICKHOUSE_URL=http://langfuse-clickhouse:8123
+      - CLICKHOUSE_MIGRATION_URL=clickhouse://langfuse-clickhouse:9000
+      - CLICKHOUSE_USER=langfuse
+      - CLICKHOUSE_PASSWORD=langfuse
+      - REDIS_CONNECTION_STRING=redis://langfuse-redis:6379
+      - LANGFUSE_S3_EVENT_UPLOAD_BUCKET=langfuse
+      - LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT=http://langfuse-minio:9000
+      - LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID=langfuse
+      - LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY=langfuse123
+      - LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE=true
+      - NEXTAUTH_SECRET=change-me-for-real-use
+      - NEXTAUTH_URL=http://localhost:3000
+      - SALT=change-me-for-real-use
+    depends_on:
+      langfuse-postgres:
+        condition: service_started
+      langfuse-clickhouse:
+        condition: service_started
+      langfuse-redis:
+        condition: service_started
+      langfuse-minio:
+        condition: service_started
+      langfuse-minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  langfuse-worker:
+    image: langfuse/langfuse-worker:4.6.0
+    environment:
+      - DATABASE_URL=postgresql://langfuse:langfuse@langfuse-postgres:5432/langfuse
+      - CLICKHOUSE_URL=http://langfuse-clickhouse:8123
+      - CLICKHOUSE_MIGRATION_URL=clickhouse://langfuse-clickhouse:9000
+      - CLICKHOUSE_USER=langfuse
+      - CLICKHOUSE_PASSWORD=langfuse
+      - REDIS_CONNECTION_STRING=redis://langfuse-redis:6379
+      - LANGFUSE_S3_EVENT_UPLOAD_BUCKET=langfuse
+      - LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT=http://langfuse-minio:9000
+      - LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID=langfuse
+      - LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY=langfuse123
+      - LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE=true
+      - SALT=change-me-for-real-use
+    depends_on:
+      langfuse-postgres:
+        condition: service_started
+      langfuse-clickhouse:
+        condition: service_started
+      langfuse-redis:
+        condition: service_started
+      langfuse-minio:
+        condition: service_started
+      langfuse-minio-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  langfuse_pgdata:
+  langfuse_clickhouse:
+  langfuse_redis:
+  langfuse_minio:

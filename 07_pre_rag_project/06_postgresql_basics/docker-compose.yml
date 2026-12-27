@@ -1,0 +1,23 @@
+# Pinned to postgres:18.4 — the exact version
+# 38_rag_selfhosted_stack/docker-compose.yml uses, not the postgres:16
+# this folder's README originally suggested via `docker run`. Nothing
+# in these exercises needs a specific major version (TEXT[]/GENERATED
+# tsvector/GIN are all supported since PG12+); matching 38_'s version
+# just means what you practice here is what you'll actually run later.
+services:
+  postgres:
+    image: postgres:18.4
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      # postgres:18+ expects this mount at /var/lib/postgresql (not
+      # .../data directly) — same gotcha 38_'s own compose file notes.
+      - pgdata:/var/lib/postgresql
+    restart: unless-stopped
+
+volumes:
+  pgdata:

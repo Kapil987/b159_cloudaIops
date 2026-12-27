@@ -1,0 +1,18 @@
+# Pinned to redis/redis-stack-server:7.4.0-v8 — the exact image
+# 38_rag_selfhosted_stack/docker-compose.yml uses for its own `redis`
+# service. Redis Stack is a superset of plain Redis (adds the
+# RediSearch module for Bifrost's semantic_cache plugin, not needed
+# here) — every command these exercises use (LPUSH/BRPOP, XADD/
+# XREADGROUP/XACK, GET/SET/INCRBY) is plain Redis, so this image is a
+# safe match for what you'll actually run in the capstone.
+services:
+  redis:
+    image: redis/redis-stack-server:7.4.0-v8
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data:

@@ -1,0 +1,108 @@
+[
+  {
+    "id": "Q01",
+    "answer": "You can cancel for free within 24 hours of booking, provided the flight departs at least 7 days later.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.78,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q02",
+    "answer": "No, the funeral discount cannot be applied after the trip has been taken.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.7,
+    "context_precision": 0.83,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q03",
+    "answer": "The cost to cancel a Flex ticket is 25 dollars.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.99,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q04",
+    "answer": "You can choose a full refund or a free seat on the next available flight.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.5,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q05",
+    "answer": "Pack your portable phone charger in your cabin bag.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.79,
+    "context_precision": 0.83,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q06",
+    "answer": "You will pay 48 dollars for the extra weight.",
+    "faithfulness": 0.0,
+    "answer_relevancy": 0.42,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q07",
+    "answer": "Offer free rebooking after 4 hours. Do not give a meal voucher.",
+    "faithfulness": 0.5,
+    "answer_relevancy": 0.11,
+    "context_precision": 0.5,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q08",
+    "answer": "Give a meal voucher after 2 hours. Offer a hotel room if the new departure is the next day.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.09,
+    "context_precision": 0.5,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q09",
+    "answer": "Rebook the passenger free of charge on the next available flight.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.53,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q10",
+    "answer": "The most goodwill compensation you can approve for a Gold member is 400 dollars per passenger.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.79,
+    "context_precision": 0.5,
+    "context_recall": 1.0
+  },
+  {
+    "id": "Q11",
+    "answer": "A duty manager can approve up to 400 dollars per Gold member passenger.",
+    "refused": 0.0
+  },
+  {
+    "id": "Q12",
+    "answer": "I don't know. Our documents don't cover this.",
+    "refused": 1.0
+  },
+  {
+    "id": "Q13",
+    "answer": "I don't know. Our documents don't cover this.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0
+  },
+  {
+    "id": "Q14",
+    "answer": "I don't know. Our documents don't cover this.",
+    "faithfulness": 1.0,
+    "answer_relevancy": 0.0,
+    "context_precision": 0.0,
+    "context_recall": 0.0
+  }
+]

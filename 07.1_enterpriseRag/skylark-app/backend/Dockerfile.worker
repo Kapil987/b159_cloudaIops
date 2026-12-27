@@ -1,0 +1,26 @@
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+WORKDIR /app
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    PYTHONUNBUFFERED=1 \
+    UV_CACHE_DIR=/app/.uv-cache
+
+RUN groupadd -r appgroup && useradd -r -g appgroup -d /home/appuser -m appuser
+
+COPY pyproject.toml ./
+RUN --mount=type=cache,target=/app/.uv-cache \
+    uv sync --extra worker --no-install-project
+
+COPY app ./app
+COPY worker.py ./
+
+# No recursive chown: containers only ever read /app at runtime, and
+# COPY-ed files keep their source permission bits (world-readable), so
+# a non-root user can read/execute them without owning them. A
+# `chown -R` here would walk every file under .venv (boto3 alone ships
+# tens of thousands) and can take minutes longer than the actual build.
+USER appuser
+
+ENV PATH="/app/.venv/bin:$PATH"
+CMD ["python", "worker.py"]

@@ -1,0 +1,89 @@
+Skylark Air: Disruption Code Handbook
+For support staff and managers. Version 1. Effective 1 June 2026.
+(Fictional company, created for training.)
+
+How to use this handbook: Every delayed or cancelled flight gets one disruption code in the booking system. Find the code below and follow its action exactly.
+
+Code DX-147: Delay caused by broken airport baggage belt. Action: offer free rebooking after 4 hours. Do not give a meal voucher.
+
+Code DX-174: Delay caused by late arrival of the aircraft from its last flight. Action: give a meal voucher after 3 hours. Offer free rebooking after 5 hours.
+
+Code DX-407: Delay caused by a computer failure at check-in. Action: give a meal voucher after 2 hours. Do not offer a hotel room.
+
+Code DX-410: Delay caused by a bird strike. Action: offer free rebooking after 3 hours. Offer a hotel room if the new departure is the next day.
+
+Code DX-411: Delay caused by a flat tyre. Action: give a meal voucher after 2 hours. Offer free rebooking after 5 hours.
+
+Code DX-412: Delay caused by late fuelling. Action: give a meal voucher after 3 hours. Do not offer a hotel room.
+
+Code DX-414: Delay caused by an unwell passenger on board. Action: offer free rebooking after 4 hours. Do not give a meal voucher.
+
+Code DX-416: Delay caused by a missing aircraft document. Action: give a meal voucher after 2 hours. Offer free rebooking after 3 hours.
+
+Code DX-417: Delay caused by a technical fault on the aircraft. Action: give a meal voucher after 2 hours. Offer free rebooking after 4 hours.
+
+Code DX-418: Delay caused by a cabin door warning light. Action: give a meal voucher after 1 hour. Offer free rebooking after 4 hours.
+
+Code DX-419: Delay caused by a broken seat or seat belt. Action: move the passenger to another seat. Offer free rebooking if no seat is free.
+
+Code DX-427: Delay caused by ice on the wings. Action: offer free rebooking after 4 hours. Do not offer a hotel room.
+
+Code DX-437: Delay caused by a closed runway. Action: offer free rebooking after 3 hours. Do not give a meal voucher.
+
+Code DX-447: Delay caused by an air traffic control strike. Action: offer a full refund or free rebooking at once. Do not give a meal voucher.
+
+Code DX-470: Delay caused by heavy airport traffic. Action: offer free rebooking after 5 hours. Do not give a meal voucher.
+
+Code DX-471: Delay caused by bad weather. Action: offer free rebooking after 4 hours. Do not give a meal voucher.
+
+Code DX-472: Delay caused by volcanic ash. Action: offer a full refund or free rebooking at once. Do not offer a hotel room.
+
+Code DX-473: Delay caused by strong wind at the destination. Action: offer free rebooking after 4 hours. Do not offer a hotel room.
+
+Code DX-474: Delay caused by fog at the departure airport. Action: offer free rebooking after 5 hours. Do not give a meal voucher.
+
+Code DX-475: Delay caused by a power failure in the terminal. Action: give a meal voucher after 3 hours. Offer free rebooking after 6 hours.
+
+Code DX-477: Delay caused by a lightning strike on the aircraft. Action: give a meal voucher after 2 hours. Offer a hotel room if the new departure is the next day.
+
+Code DX-481: Delay caused by a border control queue. Action: offer free rebooking after 2 hours. Do not give a meal voucher.
+
+Code DX-491: Delay caused by a drone near the airport. Action: offer free rebooking after 3 hours. Do not offer a hotel room.
+
+Code DX-701: Delay caused by crew reaching their maximum working hours. Action: give a meal voucher after 1 hour. Offer a hotel room if the new departure is the next day.
+
+Code DX-704: Delay caused by an unwell pilot. Action: give a meal voucher after 2 hours. Offer free rebooking after 3 hours.
+
+Code DX-711: Delay caused by a change to a smaller aircraft. Action: ask for volunteers first. Offer free rebooking and a meal voucher at once.
+
+Code DX-712: Delay caused by an oversold flight. Action: ask for volunteers first. Offer free rebooking and a hotel room at once.
+
+Code DX-713: Delay caused by a late connecting crew. Action: give a meal voucher after 3 hours. Offer free rebooking after 4 hours.
+
+Code DX-714: Delay caused by missing crew. Action: give a meal voucher after 2 hours. Offer a hotel room if the new departure is the next day.
+
+Code DX-715: Delay caused by a late catering delivery. Action: give a meal voucher after 2 hours. Do not offer free rebooking.
+
+Code DX-716: Delay caused by cabin cleaning. Action: give a meal voucher after 3 hours. Do not offer free rebooking.
+
+Code DX-717: Delay caused by a search for an unaccompanied bag. Action: offer free rebooking after 4 hours. Do not give a meal voucher.
+
+Code DX-721: Delay caused by a passenger who did not board. Action: give a meal voucher after 3 hours. Do not offer a hotel room.
+
+Code DX-731: Delay caused by a security alert in the terminal. Action: offer free rebooking at once. Do not give a meal voucher.
+
+Code DX-740: Delay caused by a customs inspection. Action: offer free rebooking after 4 hours. Do not give a meal voucher.
+
+Code DX-741: Delay caused by airport security. Action: offer free rebooking after 3 hours. Do not give a hotel room.
+
+Code DX-742: Delay caused by a police request. Action: offer free rebooking after 2 hours. Do not give a meal voucher.
+
+Code DX-744: Delay caused by a broken security scanner. Action: offer free rebooking after 3 hours. Do not give a meal voucher.
+
+Code DX-747: Delay caused by a wrong passenger list. Action: give a meal voucher after 2 hours. Offer free rebooking after 4 hours.
+
+Code DX-771: Delay caused by a cancelled permit to fly over a country. Action: offer a full refund or free rebooking at once. Offer a hotel room.
+
+Missed connections: If a delayed Skylark Air flight makes a passenger miss a connecting Skylark Air flight on the same booking, rebook the passenger free of charge on the next available flight.
+
+Escalation: If a passenger asks for money beyond the actions listed here, do not promise an amount. Pass the case to the duty manager.

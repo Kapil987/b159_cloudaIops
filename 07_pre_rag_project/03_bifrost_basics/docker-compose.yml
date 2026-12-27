@@ -1,0 +1,28 @@
+# Real Bifrost — optional exploration, not required by any exercise.
+# Exercises 1-5 all use gateway.py (a mock) and need no Docker at all.
+# This runs the ACTUAL image 38_rag_selfhosted_stack pins, at the same
+# version, so what you see here transfers directly: the same UI, the
+# same config.json shape.
+#
+# Version pinned to match 38_rag_selfhosted_stack/docker-compose.yml's
+# `bifrost:` service exactly (maximhq/bifrost:v1.6.9) — not `latest`,
+# for the same reason that file gives: Bifrost's config.json schema
+# has changed across versions before, and an unpinned image could
+# silently break the config you're about to write.
+services:
+  bifrost:
+    image: maximhq/bifrost:v1.6.9
+    ports:
+      # Mapped to a different HOST port than gateway.py's 8080 (used
+      # by exercises 1-4) on purpose — the two are meant to run
+      # side-by-side if you want to compare them, not one replacing
+      # the other. Bifrost's own container-internal port is still
+      # 8080; only the host-side mapping changes.
+      - "8081:8080"
+    volumes:
+      # Bifrost's app-dir is /app/data (not /app/config) — same path
+      # 38_'s real compose file uses. Put config.json here before
+      # first run; Bifrost's own UI at http://localhost:8080 can also
+      # edit it live once running.
+      - ./bifrost-data:/app/data
+    restart: unless-stopped

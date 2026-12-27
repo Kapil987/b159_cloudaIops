@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skylark Air Assistant</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+
+<!-- ============ Auth gate — shown until a real Auth0 login completes ============ -->
+<div class="auth-gate" id="authGate">
+  <div class="auth-card">
+    <div class="brand">
+      <span class="brand-glow">◆</span>
+      <span class="brand-text">Skylark Air Assistant</span>
+    </div>
+    <p class="auth-copy">
+      Sign in with Auth0 to continue. Your role (passenger, staff or manager)
+      comes from your Auth0 account.
+    </p>
+    <button id="loginBtn" class="login-btn">Log in with Auth0</button>
+    <p class="auth-note" id="authError"></p>
+  </div>
+</div>
+
+<div class="app" id="appRoot" style="display:none;">
+
+  <!-- ============ Top bar ============ -->
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-glow">◆</span>
+      <span class="brand-text">Skylark Air Assistant</span>
+      <span class="brand-sub">enterprise RAG</span>
+    </div>
+
+    <div class="profile-switcher">
+      <span id="authStatus" class="auth-status"></span>
+      <button id="logoutBtn" class="ghost-btn" style="margin:0;">Log out</button>
+      <span id="connectionDot" class="conn-dot conn-unknown" title="API connection"></span>
+      <span id="connectionLabel" class="conn-label">checking API…</span>
+    </div>
+  </header>
+
+  <!-- ============ Main grid ============ -->
+  <main class="grid">
+
+    <!-- ---------- Left: live pipeline diagram ---------- -->
+    <section class="panel pipeline-panel">
+      <h2><span class="dot"></span>Live Execution Pipeline</h2>
+      <p class="hint">Every node below lights up in real time as your actual backend runs — not a simulation.</p>
+
+      <!-- Compact vertical stage list, not a branching diagram -- ported
+           directly from 35_rag_with_pg1_richUI's proven technique: each
+           stage is a short, single-line card (fixed icon + one-line
+           title + one-line ellipsis-truncated detail + a small status
+           dot), stacked with thin connectors instead of large gaps. No
+           height cap, no internal scrollbar -- the whole list is simply
+           short enough (9 cards x ~74px + 8 connectors x ~20px) to sit
+           beside the chat panel without ever needing its own scroll.
+           retriever/general_chat and responder/guardrail_output are
+           mutually exclusive branches in the real graph -- whichever one
+           doesn't fire for a given run gets a "skipped" (dimmed) class
+           instead of a separate branch lane. -->
+      <div class="stage-list" id="stageList">
+        <div class="stage" id="stage-guardrail_input">
+          <div class="stage-icon">🛡️</div>
+          <div class="stage-body">
+            <div class="stage-title">Input Guardrail</div>
+            <div class="stage-detail">Bedrock guardrail</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-recall_memory">
+          <div class="stage-icon">🧠</div>
+          <div class="stage-body">
+            <div class="stage-title">Recall Memory</div>
+            <div class="stage-detail">AgentCore</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-planner">
+          <div class="stage-icon">🧭</div>
+          <div class="stage-body">
+            <div class="stage-title">Planner</div>
+            <div class="stage-detail">document vs. general?</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-retriever">
+          <div class="stage-icon">📚</div>
+          <div class="stage-body">
+            <div class="stage-title">Retrieve + Rerank</div>
+            <div class="stage-detail">Qdrant + Bedrock rerank</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-general_chat">
+          <div class="stage-icon">💬</div>
+          <div class="stage-body">
+            <div class="stage-title">General Chat</div>
+            <div class="stage-detail">no retrieval needed</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-responder">
+          <div class="stage-icon">✍️</div>
+          <div class="stage-body">
+            <div class="stage-title">Responder</div>
+            <div class="stage-detail">via Bifrost gateway</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-guardrail_output">
+          <div class="stage-icon">🛡️</div>
+          <div class="stage-body">
+            <div class="stage-title">Output Guardrail</div>
+            <div class="stage-detail">grounding + PII check</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-save_memory">
+          <div class="stage-icon">💾</div>
+          <div class="stage-body">
+            <div class="stage-title">Save Memory</div>
+            <div class="stage-detail">persist this turn</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+        <div class="connector"></div>
+
+        <div class="stage" id="stage-done">
+          <div class="stage-icon">✅</div>
+          <div class="stage-body">
+            <div class="stage-title">Response Ready</div>
+            <div class="stage-detail">pipeline complete</div>
+          </div>
+          <div class="stage-status"></div>
+        </div>
+      </div>
+
+      <div class="stage-log" id="stageLog"></div>
+    </section>
+
+    <!-- ---------- Center: chat ---------- -->
+    <section class="panel chat-panel">
+      <h2><span class="dot"></span>Ask the Knowledge Base</h2>
+      <div class="messages" id="messages"></div>
+
+      <form class="composer" id="composerForm">
+        <input type="text" id="queryInput" placeholder="Ask something… try a document question, then a general one" autocomplete="off">
+        <button type="submit" id="sendBtn">Send</button>
+      </form>
+    </section>
+
+    <!-- ---------- Right: document ops ---------- -->
+    <aside class="panel ops-panel">
+      <h2><span class="dot"></span>Document Operations</h2>
+
+      <details open>
+        <summary>📤 Upload a document</summary>
+        <p class="hint" id="uploadingAsHint">Uploading as: —</p>
+        <p class="hint" id="uploadBlockedHint" style="display:none;">Only staff and managers can upload documents.</p>
+        <form id="uploadForm" class="ops-form">
+          <input type="file" id="uploadFile" required>
+
+          <span class="acl-label">Who can see this document?</span>
+          <div class="acl-checks">
+            <label class="checkbox"><input type="checkbox" id="aclPublic" value="public" checked>Everyone (public)</label>
+            <label class="checkbox"><input type="checkbox" id="aclStaff" value="role:staff">Staff and managers</label>
+            <label class="checkbox"><input type="checkbox" id="aclManager" value="role:manager">Manager only</label>
+          </div>
+
+          <button type="submit">Upload</button>
+        </form>
+        <div class="ops-result" id="uploadResult"></div>
+      </details>
+
+      <details>
+        <summary>✅ Pending approvals</summary>
+        <button class="ghost-btn" id="refreshPending">Refresh</button>
+        <div class="ops-result" id="pendingResult"></div>
+      </details>
+
+      <details>
+        <summary>ℹ️ Backend health</summary>
+        <button class="ghost-btn" id="refreshHealth">Check /health</button>
+        <div class="ops-result" id="healthResult"></div>
+      </details>
+    </aside>
+
+  </main>
+</div>
+
+<script src="app.js?v=14"></script>
+</body>
+</html>

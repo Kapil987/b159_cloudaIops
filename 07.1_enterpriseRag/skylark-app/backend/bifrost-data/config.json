@@ -1,0 +1,57 @@
+{
+  "source_of_truth": "config.json",
+  "client": {
+    "enforce_auth_on_inference": false
+  },
+  "governance": {
+    "auth_config": {
+      "is_enabled": true,
+      "admin_username": "env.BIFROST_ADMIN_USERNAME",
+      "admin_password": "env.BIFROST_ADMIN_PASSWORD",
+      "disable_auth_on_inference": true
+    }
+  },
+  "providers": {
+    "bedrock": {
+      "keys": [
+        {
+          "name": "bedrock-key",
+          "models": [
+            "*"
+          ],
+          "weight": 1.0,
+          "aliases": {
+            "nova": "us.amazon.nova-pro-v1:0",
+            "nova-lite": "us.amazon.nova-2-lite-v1:0",
+            "claude": "us.anthropic.claude-sonnet-4-6",
+            "embeddings_model": "amazon.titan-embed-text-v2:0"
+          },
+          "bedrock_key_config": {
+            "region": "us-east-1"
+          }
+        }
+      ]
+    }
+  },
+  "vector_store": {
+    "enabled": true,
+    "type": "redis",
+    "config": {
+      "addr": "redis:6379"
+    }
+  },
+  "plugins": [
+    {
+      "enabled": true,
+      "name": "semantic_cache",
+      "config": {
+        "dimension": 1,
+        "ttl": "5m",
+        "cache_by_model": true,
+        "cache_by_provider": true,
+        "vector_store_namespace": "BifrostSemanticCachePlugin",
+        "default_cache_key": "skylark-rag"
+      }
+    }
+  ]
+}
