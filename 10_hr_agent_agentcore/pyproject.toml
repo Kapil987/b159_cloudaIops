@@ -1,0 +1,16 @@
+[project]
+name = "hr-agent-agentcore"
+version = "0.1.0"
+description = "HR agent: shortlist resumes, book Zoom, email with Brevo, run on Bedrock AgentCore"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "bedrock-agentcore",
+    "langgraph",
+    "langchain-aws",
+    "langsmith",
+    "pypdf",
+    "requests",
+    "python-dotenv",
+    "boto3",
+    "streamlit",
+]

@@ -1,0 +1,9 @@
+# Ignore everything, then allow only what the page needs.
+# So .env, keys and resumes can never end up in the image.
+*
+!requirements-ui.txt
+!app.py
+!ui_style.py
+!agent_arn.txt
+!.streamlit/config.toml
+!agent/step2_score.py

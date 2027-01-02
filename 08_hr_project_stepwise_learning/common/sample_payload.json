@@ -1,0 +1,25 @@
+{
+  "job_spec": {
+    "job_id": "JOB-001",
+    "title": "MLOps Engineer",
+    "required_skills": ["python", "docker", "kubernetes", "mlflow", "amazon bedrock"],
+    "min_experience": 3,
+    "max_budget": 2500000,
+    "location": "Bangalore",
+    "match_thresholds": {"shortlist_min_percent": 80, "reject_max_percent": 50}
+  },
+  "candidates_input": [
+    {"candidate_id": "CAND-101", "name": "Aarav Kapoor", "email": "aarav@example.com",
+     "skills": ["python", "docker", "k8s", "mlflow", "aws bedrock"],
+     "experience_years": 6, "salary_expectation": 2200000, "work_authorized": true},
+    {"candidate_id": "CAND-102", "name": "Neha Mehta", "email": "neha@example.com",
+     "skills": ["python", "docker", "mlflow", "tableau"],
+     "experience_years": 5, "salary_expectation": 1800000, "work_authorized": true},
+    {"candidate_id": "CAND-103", "name": "Rohan Iyer", "email": "rohan@example.com",
+     "skills": ["python", "excel", "sql"],
+     "experience_years": 3, "salary_expectation": 900000, "work_authorized": true},
+    {"candidate_id": "CAND-104", "name": "Meera Nair", "email": "meera@example.com",
+     "skills": ["python", "docker", "kubernetes", "mlflow", "terraform"],
+     "experience_years": 4, "salary_expectation": 2400000, "work_authorized": true}
+  ]
+}

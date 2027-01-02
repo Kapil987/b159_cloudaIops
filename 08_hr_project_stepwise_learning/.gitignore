@@ -1,0 +1,4 @@
+.env
+payload.json
+__pycache__/
+.venv/

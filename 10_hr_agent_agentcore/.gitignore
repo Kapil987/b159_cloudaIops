@@ -1,0 +1,5 @@
+.env
+.venv/
+build/
+agent.zip
+agent_arn.txt
